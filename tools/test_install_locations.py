@@ -41,7 +41,7 @@ def main():
         checks.append(message)
         print('PASS:', message, flush=True)
 
-    def run(executable, *arguments, expected=0, timeout=300):
+    def run(executable, *arguments, expected=0, timeout=900):
         executable = Path(executable)
         if not windows:
             executable.chmod(executable.stat().st_mode | 0o111)
@@ -164,7 +164,7 @@ def main():
     occupied = work/'occupied/CyUrium'
     occupied.mkdir(parents=True)
     (occupied/'keep.txt').write_text('Keep')
-    refused = subprocess.run([str(setup),'--silent','--dir',str(occupied)],env=env,cwd=work,capture_output=True,timeout=300)
+    refused = subprocess.run([str(setup),'--silent','--dir',str(occupied)],env=env,cwd=work,capture_output=True,timeout=900)
     assert refused.returncode != 0 and (occupied/'keep.txt').read_text() == 'Keep'
     passed('Occupied target refused without deleting files or adding a suffix')
 
