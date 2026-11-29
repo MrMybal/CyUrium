@@ -131,10 +131,12 @@ Il s’agit de la préversion **0.5.0 Alpha 2**. État actuel des plateformes :
 | Linux x64 | Préversion d’interface `.run`, `.deb` et ZIP portable pour Ubuntu 24.04+. SDK/chat natifs, sans rendu Web Gecko. X11/XWayland et Vulkan nécessaires. |
 
 1. Lancez l’installateur, choisissez français ou anglais, puis ouvrez CyUrium depuis le menu Démarrer.
-   L’installation se fait pour le compte courant dans `%LOCALAPPDATA%\Programs\CyUrium-CyInstaller`, sans droits administrateur.
+   Le dossier proposé pour le compte courant est `%LOCALAPPDATA%\Programs\CyUrium`. L’assistant permet de choisir un autre dossier accessible en écriture ; Program Files n’est pas imposé.
 2. Pour l’édition portable, extrayez tout le `-portable.zip` dans un dossier accessible en écriture et lancez `CyUrium.exe`. Le profil local est `UserData/profile` ; gardez aussi `_cyinstall/` lors des déplacements.
    Conservez `engine/`, `sdk/`, les ressources et les notices à côté de l’exécutable.
 3. Désinstallez l’édition installée depuis les paramètres Windows. Le profil du navigateur est conservé.
+
+Les paquets 0.5.0 corrigés réutilisent les binaires applicatifs d’origine. Les installations existantes gardent leur emplacement, y compris l’ancien dossier `CyUrium-CyInstaller`. Pour le changer, suivez la [migration avec conservation des données](docs/releases.md#corriger-une-installation-existante-avec-suffixe), sans renommer le dossier. La version applicative restant identique, une recherche de mise à jour ordinaire ne propose pas cette correction de paquetage.
 
 L’installateur Windows n’est pas signé Authenticode. Les mises à jour utilisent le mode GitHub de CyInstaller (HTTPS/SHA-256), sans signature d’éditeur.
 

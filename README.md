@@ -121,10 +121,12 @@ This is the **0.5.0 Alpha 2** preview. The current platform status is:
 | Linux x64 | Interface preview: `.run`, `.deb` and portable ZIP for Ubuntu 24.04+. Native SDK/chat; Gecko rendering remains unavailable. X11/XWayland and Vulkan required. |
 
 1. Run the installer, choose English or French, then launch CyUrium from the Start menu.
-   Installation is per-user in `%LOCALAPPDATA%\Programs\CyUrium-CyInstaller`, without administrator access.
+   The default per-user folder is `%LOCALAPPDATA%\Programs\CyUrium`. You can choose another writable folder in the installer; Program Files is not required.
 2. For the portable edition, extract the complete `-portable.zip` to a writable folder and run `CyUrium.exe`. Its profile stays in `UserData/profile`; its local `_cyinstall/` engine also moves with the folder.
    Keep `engine/`, `sdk/`, assets and notices beside the executable.
 3. Uninstall the installed edition from Windows Settings. The browser profile is preserved.
+
+The corrected 0.5.0 packages reuse the original application binaries. Existing installations keep their chosen folder, including the old `CyUrium-CyInstaller` folder. To change it, follow the [data-preserving migration procedure](docs/releases.md#corriger-une-installation-existante-avec-suffixe) rather than renaming the folder. Since the application version is unchanged, an ordinary update check does not offer this packaging correction.
 
 The Windows installer is not Authenticode-signed. Updates use CyInstaller GitHub mode (HTTPS/SHA-256), without a publisher signature.
 

@@ -11,7 +11,11 @@ SHA-256 dans `.cyinstaller/engine.lock.json` et vérifiés avant exécution.
 
 - Identité permanente : `mrmybal.cyurium`.
 - Dépôt de distribution public : `MrMybal/CyUrium`, sans changement de visibilité.
-- Installation Windows utilisateur : `{programs}/CyUrium-CyInstaller`.
+- Dossier utilisateur proposé : `{programs}/CyUrium`, soit
+  `%LOCALAPPDATA%\Programs\CyUrium` sous Windows et `~/.local/opt/CyUrium`
+  sous Linux. Le parent `{programs}` est conservé.
+- `install.allow_custom_dir: true` : l'assistant accepte un autre emplacement
+  accessible en écriture. Program Files n'est pas imposé.
 - Profil Windows existant : `%APPDATA%\CyUrium\CyUrium`, conservé.
 - Profil Linux SDL existant : `$XDG_DATA_HOME/CyUrium/CyUrium`, ou
   `~/.local/share/CyUrium/CyUrium`, déclaré parmi les données complémentaires.
@@ -92,20 +96,58 @@ protections de fichiers de son compte utilisateur.
 
 1. Fermer l'ancienne édition et sauvegarder son profil hors des dossiers du
    programme. Vérifier la sauvegarde avant toute migration.
-2. Pour une installation, exécuter manuellement le nouveau setup connu dans la
-   destination distincte et vide `CyUrium-CyInstaller`. L'ancien updater ne peut
-   authentifier automatiquement cette transition.
+2. Pour une installation, vérifier la procédure de désinstallation de l'ancienne
+   édition en conservant son profil. Si elle occupe déjà le dossier normal
+   `CyUrium`, la désinstaller avant de lancer le nouveau setup connu et vérifier
+   que la cible est disponible. Un dossier occupé est refusé : ne pas le
+   contourner avec un suffixe ou en supprimant des fichiers non identifiés.
+   L'ancien updater ne peut authentifier automatiquement cette transition.
 3. Pour un ancien ZIP, extraire le nouveau portable dans un dossier distinct.
    L'ancien ZIP utilisait le profil système : copier explicitement le profil
    sauvegardé dans `UserData/profile` si l'on veut reprendre ses données.
 4. Vérifier favoris, sessions, conversations et droits SDK. Ne pas ouvrir deux
    éditions simultanément sur le même profil.
-5. Garder l'ancien programme et la sauvegarde jusqu'à validation. Aucun ancien
-   désinstalleur, déplacement ou nettoyage destructif n'est exécuté automatiquement.
+5. Garder l'ancien installateur et la sauvegarde jusqu'à validation. Si l'ancienne
+   édition reste dans un autre dossier, vérifier que son désinstalleur ne peut
+   retirer la nouvelle installation ni ses données partagées. Aucun ancien
+   désinstalleur ou nettoyage destructif n'est exécuté automatiquement.
 
 Une édition déjà gérée utilise son moteur. Une édition gérée incomplète demande
 une réparation ou un setup/archive de confiance ; une copie brute de l'exécutable
 CyInstaller ne constitue pas une installation.
+
+## Corriger une installation existante avec suffixe
+
+La correction du paquetage 0.5.0 remplace seulement la valeur proposée aux
+**nouvelles** installations : `CyUrium`, avec choix d'un autre dossier possible.
+Elle réutilise les exécutables et bibliothèques déjà validés, sans changer la
+version, l'identité, la confiance GitHub, les données ni les droits SDK.
+Les moteurs conservent leurs noms techniques et le dossier `_cyinstall/`.
+
+Une installation déjà gérée dans `CyUrium-CyInstaller` ou dans un emplacement
+personnalisé continue de fonctionner à cette adresse. Une réparation ou une mise
+à jour ne la déplace pas. La recherche ordinaire compare les versions : elle ne
+propose donc pas automatiquement ces nouveaux paquets de même version.
+
+Pour adopter volontairement un autre emplacement :
+
+1. Fermer CyUrium, son compagnon et son updater. Sauvegarder et vérifier le profil
+   et les éventuels profils personnalisés **hors** des deux dossiers programme.
+2. Désinstaller l'édition gérée avec son désinstalleur enregistré en conservant
+   les catégories **configuration et données**. Ne pas renommer son dossier,
+   modifier le registre ou fabriquer/réécrire un reçu CyInstaller.
+3. Vérifier que la cible `CyUrium` (ou le dossier choisi) est disponible, puis
+   lancer le setup corrigé pour le même compte et le même périmètre utilisateur.
+   Si elle contient des fichiers inconnus, identifier leur propriétaire avant
+   de poursuivre ; aucun nouveau suffixe n'est ajouté pour contourner ce refus.
+4. Ouvrir le même profil et vérifier favoris, sessions, conversations, permissions
+   et réglages SDK. Conserver la sauvegarde et l'ancien installateur jusqu'à
+   validation. Les profils externes explicitement choisis ne sont pas déplacés.
+
+Les portables gardent leur parcours distinct : extraction dans un nouveau
+dossier et transfert explicite du profil local, ou déplacement de la copie
+complète avec son moteur. Ne pas utiliser la désinstallation d'une édition
+installée pour déplacer une copie portable.
 
 ## Compiler et configurer
 
@@ -148,6 +190,26 @@ Les sorties Windows/Linux sont préparées séparément, puis rassemblées aprè
 comparaison de leur manifeste. `cyinstall release-manifest` génère le
 `update.json` commun depuis ces assets. Les empreintes sont recalculées sur
 l'ensemble final. Aucun `.sig` n'est annoncé en mode GitHub.
+
+Pour une correction de paquetage seule, **ne pas relancer `configure --version`
+ni `build.py`** : réutiliser `dist/windows/CyUrium` et `dist/linux/CyUrium`
+validés. Exécuter seulement `release.py package` par plateforme dans de nouveaux
+dossiers, puis `assemble_release.py`. Sous WSL, produire le `.deb` sur le système
+de fichiers Linux natif pour préserver les permissions de son dossier `DEBIAN`.
+Comparer les fichiers des payloads aux archives publiées avant tout remplacement.
+Régénérer aussi les portables, qui embarquent le manifeste, les sources et l'export
+HTML de la documentation, puis recalculer `SHA256SUMS.txt` sur l'ensemble final.
+En mode GitHub, aucun fichier de signature n'est créé. Conserver le tag applicatif
+publié et indiquer la révision de correction du paquetage dans les notes de release.
+
+Le test `tools/test_install_locations.py --release DOSSIER_CORRIGE
+--baseline DOSSIER_ORIGINAL --work-dir NOUVEAU_DOSSIER` exerce les vrais setups
+dans le bac à sable officiel : valeur par défaut sans `--dir`, destination
+personnalisée, démarrage, raccourcis/désinstallation, réparation de même version,
+ancien emplacement suffixé et réinstallation contrôlée avec profil conservé.
+Sous Linux, utiliser une session X11 ou `xvfb-run` pour le démarrage natif.
+Le `.deb` conserve sa disposition native gérée par APT ; ses recherches et
+réparations en ligne se vérifient séparément dans un environnement APT isolé.
 
 Pour une version suivante, synchroniser CMake, métadonnées, changelog, tag et
 paquets. Fournir le précédent **update.json CyInstaller** via `--previous` ; un

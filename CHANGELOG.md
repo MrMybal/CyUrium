@@ -10,6 +10,7 @@
 - Preserve native CyMCPSDK 0.7.5, chat, CLI, protected MCP and saved access choices.
 - Keep normal shutdown, startup confirmation and rollback through each local CyInstaller engine.
 - Allow cold Gecko profiles time to verify bundled extensions before declaring a startup failure.
+- Correct the installation folder to CyUrium while keeping custom locations available; repack 0.5.0 without rebuilding its application binaries. Existing installations keep their location.
 
 ## [0.4.1] - 2026-11-26
 
