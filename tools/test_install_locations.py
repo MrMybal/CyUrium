@@ -196,7 +196,7 @@ def main():
                 path = portable/entry.filename
                 if path.is_file() and entry.external_attr >> 16 & 0o111:
                     path.chmod(0o755)
-    embedded = json.loads((portable/'_cyinstall/cyinstaller.json').read_text())
+    embedded = json.loads((portable/'_cyinstall/cyinstaller.json').read_text(encoding='utf-8'))
     assert embedded == spec
     portable_profile = portable/'UserData/profile'
     seed(portable_profile)
