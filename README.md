@@ -13,8 +13,8 @@
     </td>
     <td width="300" align="right" valign="top">
       <p><sub>Application license</sub><br><a href="LICENSE"><strong>GPL-3.0-only</strong></a></p>
-      <p><sub>Version</sub><br><a href="VERSION.md"><strong>0.4.0 · Alpha 1</strong></a><br><strong>ALPHA</strong></p>
-      <p><a href="https://github.com/MrMybal/CyUrium/releases/download/v0.4.0-alpha.1/CyUrium-0.4.0-windows-x64-setup.exe"><strong>Download for Windows x64</strong></a><br><a href="https://github.com/MrMybal/CyUrium/releases/tag/v0.4.0-alpha.1">Portable ZIP · sources</a></p>
+      <p><sub>Version</sub><br><a href="VERSION.md"><strong>0.5.0 · Alpha 2</strong></a><br><strong>ALPHA</strong></p>
+      <p><a href="https://github.com/MrMybal/CyUrium/releases/download/v0.5.0/CyUrium-0.5.0-win-x64-setup.exe"><strong>Download for Windows x64</strong></a><br><a href="https://github.com/MrMybal/CyUrium/releases/tag/v0.5.0">Portable ZIP · sources</a></p>
     </td>
   </tr>
 </table>
@@ -25,7 +25,7 @@ A native desktop browser with a Chrome-inspired interface, Gecko page rendering,
 draggable tabs and an integrated AI conversation panel. Its C++20 interface uses
 Dear ImGui and SDL3 GPU, with CyVR_Urium's original logo and brown and amber theme.
 
-> **ALPHA · 0.4.0 Alpha 1**
+> **ALPHA · 0.5.0 Alpha 2**
 >
 > An experimental Windows browser for testing and feedback. Some features remain
 > incomplete. macOS and Linux currently provide the desktop interface only.
@@ -37,7 +37,13 @@ Explore the [English/French showcase](https://mrmybal.github.io/CyUrium/) for
 application captures, an interactive gallery and HTML project guides. The
 [build and preview guide](website/README.md) also explains how to run it locally.
 
-**0.4.0 Alpha 1** includes native **CyMCPSDK**, the `CyUriumCLI.exe` console companion and a shared command registry for chat, scripts and MCP clients. See the [CLI/MCP and migration guide](docs/sdk.md).
+**0.5.0 Alpha 2** includes native **CyMCPSDK**, the `CyUriumCLI.exe` console companion and a shared command registry for chat, scripts and MCP clients. See the [CLI/MCP and migration guide](docs/sdk.md).
+
+**CyMCPSDK 0.7.5** (`35d2d4f`) provides protected local MCP identity discovery. Saved read/control permissions are preserved; Free is not enabled.
+
+**CyInstaller 0.1.0** (`410d520`) handles installed and portable updates, startup confirmation and rollback. This release explicitly uses **GitHub verification mode**: HTTPS and SHA-256 checksums from the configured repository, with no publisher signature or signing key. See the [release and migration guide](docs/releases.md).
+
+Windows includes Gecko. Linux x64 is a runnable **interface preview**, with native SDK/chat but no Gecko web rendering. Linux `.run`, `.deb` and portable archives are supplied for testing.
 
 ## About CyUrium
 
@@ -104,24 +110,23 @@ Use Cmd instead of Ctrl on macOS.
 
 ## Installation
 
-**[Download the Windows x64 installer](https://github.com/MrMybal/CyUrium/releases/download/v0.4.0-alpha.1/CyUrium-0.4.0-windows-x64-setup.exe)** ·
-[Portable ZIP and corresponding sources](https://github.com/MrMybal/CyUrium/releases/tag/v0.4.0-alpha.1).
-This is the **0.4.0 Alpha 1** preview. The current platform status is:
+**[Download the Windows x64 installer](https://github.com/MrMybal/CyUrium/releases/download/v0.5.0/CyUrium-0.5.0-win-x64-setup.exe)** ·
+[Windows portable](https://github.com/MrMybal/CyUrium/releases/download/v0.5.0/CyUrium-0.5.0-win-x64-portable.zip) · [Linux .run](https://github.com/MrMybal/CyUrium/releases/download/v0.5.0/CyUrium-0.5.0-linux-x64-setup.run) · [Linux .deb](https://github.com/MrMybal/CyUrium/releases/download/v0.5.0/CyUrium-0.5.0-linux-x64.deb) · [Linux portable](https://github.com/MrMybal/CyUrium/releases/download/v0.5.0/CyUrium-0.5.0-linux-x64-portable.zip) · [Sources](https://github.com/MrMybal/CyUrium/releases/tag/v0.5.0).
+This is the **0.5.0 Alpha 2** preview. The current platform status is:
 
 | Platform | Current availability |
 | --- | --- |
 | Windows x64 | Browser with Gecko, native chat/SDK companion and updater implementation. |
 | macOS | Desktop interface build target; native Gecko integration and SDK runtime validation pending. |
-| Linux | Desktop interface build target; native Gecko integration and SDK runtime validation pending. X11/XWayland required for multi-window positioning. |
+| Linux x64 | Interface preview: `.run`, `.deb` and portable ZIP for Ubuntu 24.04+. Native SDK/chat; Gecko rendering remains unavailable. X11/XWayland and Vulkan required. |
 
 1. Run the installer, choose English or French, then launch CyUrium from the Start menu.
-   Installation is per-user in `%LOCALAPPDATA%\Programs\CyUrium`, without administrator access.
-2. For the portable edition, extract the entire ZIP to a writable folder and run `CyUrium.exe`.
+   Installation is per-user in `%LOCALAPPDATA%\Programs\CyUrium-CyInstaller`, without administrator access.
+2. For the portable edition, extract the complete `-portable.zip` to a writable folder and run `CyUrium.exe`. Its profile stays in `UserData/profile`; its local `_cyinstall/` engine also moves with the folder.
    Keep `engine/`, `sdk/`, assets and notices beside the executable.
 3. Uninstall the installed edition from Windows Settings. The browser profile is preserved.
 
-The alpha installer is not Authenticode-signed. Automatic publisher-signed updates
-remain unconfigured; install later alpha packages manually.
+The Windows installer is not Authenticode-signed. Updates use CyInstaller GitHub mode (HTTPS/SHA-256), without a publisher signature.
 
 The Windows package bundles Gecko and the native CyMCPSDK companion; it needs
 neither an installed Firefox nor a Python runtime. A compatible GPU driver
@@ -135,9 +140,9 @@ CyVR_Urium project.
 
 Use **Python 3**, **CMake 3.24+** and a C++20 toolchain. On Windows, install
 **Visual Studio 2022 C++ tools**, the **Windows SDK**, **CMake/Ninja** and **7-Zip**.
-macOS requires Xcode command-line tools; Linux requires X11/Wayland development libraries. The native SDK HTTP module
-also needs libcurl development files on Linux/macOS. The native SDK HTTP module
-also needs libcurl development files on Linux/macOS.
+macOS requires Xcode command-line tools; Linux requires X11/Wayland development libraries.
+The native SDK HTTP module needs libcurl development files on Linux/macOS.
+The Windows build script compiles pinned libcurl sources with Schannel TLS and a static C++ runtime.
 
 ```sh
 git clone https://github.com/MrMybal/CyUrium.git
@@ -157,7 +162,7 @@ hashes and prepare the required runtime and license files.
 | macOS | `dist/macos/CyUrium.app` | Metal |
 | Linux | `dist/linux/CyUrium/` | Vulkan |
 
-macOS and Linux have CMake targets and a CI matrix, but their runtime behavior
+macOS has a CMake target and CI matrix, but its runtime behavior
 has not been validated locally. Native Wayland lacks the global pointer coordinates
 needed by tab dragging; X11 is preferred when available unless an SDL driver is selected.
 
@@ -178,9 +183,9 @@ The build runs native tests. Additional checks include `python tools/test_web.py
 Real-engine scenarios need a desktop, GPU and network connection.
 `--metrics` measures the interface process only, excluding Gecko and GPU memory.
 
-Update signing and the dedicated public Releases destination remain unconfigured.
+Updates use the public `MrMybal/CyUrium` Releases repository in explicit GitHub mode. This checks HTTPS and SHA-256 integrity without a publisher signature. Installed and portable editions use their own `_cyinstall/` engine; no GitHub account or token is required. Older Inno installations require the first new setup manually. Older ZIP editions used the system profile: transfer it explicitly when adopting the new local portable profile.
 See the [release guide](docs/releases.md), currently in French, before preparing
-signed packages or distributing corresponding source.
+release packages or distributing corresponding source.
 
 </details>
 
@@ -241,16 +246,18 @@ Third-party components retain their own terms.
 | [nlohmann JSON 3.12.0](https://github.com/nlohmann/json/tree/v3.12.0) | [MIT](third_party/json/LICENSE.MIT) | Native JSON data and protocol handling. |
 | [Gecko ESR 153.7.0](engine/runtime.lock.json) | [MPL-2.0](engine/MPL-2.0.txt) and bundled component notices | Windows web engine, distributed with Mozilla's third-party notices. |
 | [uBlock Origin 1.75.0](https://github.com/gorhill/uBlock/tree/1.75.0) | [GPL-3.0-only and component notices](engine/BUNDLED_EXTENSIONS.md) | Separate bundled, Mozilla-signed extension with readable sources and filter-list notices. |
-| [CyMCPSDK 0.7.0](https://github.com/MrMybal/CyMCPSDK) | [MIT](third_party/cymcpsdk/LICENSE) | Native registry, CLI/MCP, resources and conversation providers. |
+| [CyMCPSDK 0.7.5](https://github.com/MrMybal/CyMCPSDK) | [MIT](third_party/cymcpsdk/LICENSE) | Native registry, CLI/MCP, resources and conversation providers. |
+| [libcurl 8.23.0](https://curl.se/libcurl/) | [curl license](LICENCES/curl.txt) | SDK HTTP(S); compiled from pinned sources with Schannel TLS on Windows. |
 | [cpp-httplib / PicoSHA2](third_party/cymcpsdk/THIRD_PARTY_NOTICES.md) | MIT | Local HTTP transport and hashes, vendored by CyMCPSDK. |
 | [markdown-it-py 4.2.0](https://github.com/executablebooks/markdown-it-py) / [mdurl 0.1.2](https://github.com/executablebooks/mdurl) | [MIT](https://github.com/executablebooks/markdown-it-py/blob/master/LICENSE) / [MIT](https://github.com/executablebooks/mdurl/blob/master/LICENSE) | Build-time showcase guide export only; neither runs in the static site or browser application. |
-| [Inno Setup 7.1.1](https://github.com/jrsoftware/issrc/tree/is-7_1_1) | [Inno Setup license](LICENCES/Inno-Setup.txt) | Windows installer and uninstaller. |
+| [CyInstaller 0.1.0](https://github.com/MrMybal/CyInstaller) | MIT | Official engine release; digests and source revision are pinned in `.cyinstaller/engine.lock.json`. |
+| [Inno Setup 7.1.1](https://github.com/jrsoftware/issrc/tree/is-7_1_1) | [Inno Setup license](LICENCES/Inno-Setup.txt) | Historical published 0.4.0 installer only. |
 | [Roboto Medium](https://github.com/ocornut/imgui/tree/v1.92.5-docking/misc/fonts) | [Apache-2.0](assets/Roboto-LICENSE.txt) | Bundled interface font. |
 
 This table indexes the main components. Keep the complete
 [third-party notices](THIRD_PARTY_NOTICES.md), `licenses/`, `LICENCES/`,
 Gecko notices and extension source/notices supplied with the package.
-The [SDK lockfile](sdk/cymcpsdk.lock.json) records the exact native source revision and hashes. Python cryptography is used only by maintainer signing tools.
+The [SDK lockfile](sdk/cymcpsdk.lock.json) records the exact native source revision and hashes. Release tooling uses the Python standard library and the verified CyInstaller engine.
 
 ## References and links
 

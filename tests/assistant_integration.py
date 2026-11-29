@@ -18,6 +18,8 @@ class Provider(BaseHTTPRequestHandler):
         else:body=b'<!doctype html><title>Native conversation fixture</title><h1>Explicit attached page content</h1><input type="password" value="NEVER_EXPOSE">'
         self.send_response(200);self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
     def do_POST(self):
+        if self.path!='/api/chat':
+            self.send_error(404);return
         body=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         REQUESTS.append(body)
         self.send_response(200);self.send_header('Content-Type','application/x-ndjson');self.end_headers()

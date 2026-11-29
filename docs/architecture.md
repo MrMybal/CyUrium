@@ -219,23 +219,31 @@ canal authentifié et les surfaces, puis recharge les URL et états admissibles.
 Le compteur limite les relances rapprochées. L’accélération est configurée avant
 le démarrage du moteur et son état effectif provient de `nsIGfxInfo`.
 
-Le canal de mise à jour embarque une clé publique et un dépôt public GitHub
-Releases, jamais de clé privée ni de jeton. Le canal stable utilise la dernière
-Release complète ; le canal preview choisit la plus haute version numérique
-parmi les 30 dernières publications compatibles, hors brouillons. Les URL des
-assets sont liées au dépôt et au tag. Les requêtes sont anonymes et les
-redirections vers HTTP sont refusées à chaque étape. Le rythme automatique est
-quotidien, avec horodatage persistant et respect des limites API. Le manifeste
-HTTPS direct reste disponible pour les anciens canaux.
-WebCrypto vérifie la signature du manifeste ; un SHA-256 lie le ZIP
-à ce manifeste. L’extraction refuse les chemins ambigus ou sortant du staging.
-Un helper copié hors installation attend la fermeture du navigateur, vérifie
-chaque fichier, remplace le dossier et attend un signal de santé du shell et des
-services Gecko. Un échec provoque un retour automatique à l’ancienne version.
-La version affichée et celle du signal de santé proviennent de CMake. Un outil
-de configuration synchronise le canal, cette version et celle de l’hôte Gecko.
-Un workflow manuel prépare le paquet signé et peut créer un brouillon de Release.
-La procédure est décrite dans [releases.md](releases.md).
-Les tests de transport utilisent HTTP loopback exclusivement en mode QA, car
-l’antivirus local intercepte le certificat de la fixture HTTPS ; cette exception
-n’est accessible ni aux pages ni au canal de production.
+Depuis 0.5.0, un adaptateur natif unique délègue les mises à jour applicatives à
+CyInstaller 0.1.0. Il résout les exécutables installés sous `_cyinstall/`, contrôle
+le contrat de l’installation et lit le dernier événement JSON `result`. Les
+processus de contrôle s’exécutent dans un travailleur annulable ; le thread UI
+ne bloque pas sur le réseau. La recherche manuelle ne porte pas `--auto`.
+La création des processus CyInstaller, du compagnon SDK et de Gecko partage un
+court verrou : un processus lancé par SDL ne doit pas hériter des extrémités
+temporaires des pipes d'un autre enfant et empêcher leur fermeture.
+
+`startup` précède la confirmation ; `confirm` attend que le profil, le shell et
+les services Gecko fonctionnent. Le code 103 ouvre la fenêtre de retour arrière
+et déclenche une fermeture normale seulement si le relais a pu être lancé.
+La fenêtre de mise à jour peut rester ouverte pendant la navigation ; son
+acceptation provoque la demande normale de fermeture par le moteur. Les profils
+personnalisés sont transmis lors de la relance `--cy-updated-from`.
+
+Le navigateur ne sélectionne plus les releases, ne vérifie plus de signature
+P-256, ne télécharge ni n’extrait de payload applicatif et ne remplace aucun
+fichier programme. Ces responsabilités, la vérification GitHub/HTTPS/SHA-256 et le retour
+arrière appartiennent à CyInstaller. Les profils, sessions et conversations
+restent dans leur emplacement SDL existant, hors installation. Les mises à jour
+d’extensions Gecko et les téléchargements utilisateur restent indépendants.
+
+Les copies non gérées indiquent qu’un setup est requis. Elles ne fabriquent pas
+de reçu et ne reprennent pas l’ancien updater. Le premier setup utilise une
+destination distincte de celle d’Inno ; aucun ancien désinstalleur ou déplacement
+de données n’est exécuté automatiquement. Le mode GitHub est déclaré explicitement et ne nécessite aucune clé. Voir [releases.md](releases.md). Le workflow de release historique
+est conservé désactivé.

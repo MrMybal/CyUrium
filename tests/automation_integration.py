@@ -38,7 +38,7 @@ def main():
                 if app.poll() is not None:raise AssertionError((PROFILE/'app.log').read_text(errors='replace'))
                 if time.monotonic()>end:raise AssertionError('Native SDK did not publish discovery')
                 time.sleep(.05)
-            listing=cli('list');assert listing['sdkVersion']=='0.7.0'
+            listing=cli('list');assert listing['sdkVersion']=='0.7.5'
             names=[op['name'] for op in listing['operations']]
             assert all(name in names for name in ('browser_state','bookmarks_add','jobs_submit','resources_read'))
             schema=cli('describe','bookmarks_add');assert schema['inputSchema']['required']==['title','url']

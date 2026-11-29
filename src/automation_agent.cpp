@@ -189,7 +189,17 @@ Agent::Agent(std::filesystem::path profile,bool control,bool external,NativeBrid
     workers_=std::make_unique<Executor>(4,64);
     job_workers_=std::make_unique<Executor>(2,64);
     if(external_){
-        auto token=random_token();root_server_=std::make_unique<LocalHttpServer>(token,[this](const Json& a,const CallContext&){if(a.value("method","")!="pair")throw Error("AccessDenied","Pair a named client before accessing the instance");return open_peer(a);});
+        McpServerOptions mcp_options;mcp_options.resources=resources_;mcp_options.changes=changes_;mcp_options.performance=performance_;mcp_options.cache_ttl=std::chrono::milliseconds(options_.value("cache_ttl_ms",3000));
+        auto mcp=std::make_shared<McpServer>(*registry_,"CyUrium",mcp_options);
+        LocalMcpEndpoint endpoint;endpoint.name="CyUrium";endpoint.version=CYURIUM_VERSION;
+        // Public identity is independent of access to tools. Keep the existing
+        // protected transport and read/control choices; never opt into Free here.
+        endpoint.requires_token=[] {return true;};
+        endpoint.handler=[this,mcp](const Json& request,const CallContext& input){
+            auto context=input;context.principal="client:local-mcp";context.performance=performance_;
+            return mcp->handle(request,context);
+        };
+        auto token=random_token();root_server_=std::make_unique<LocalHttpServer>(token,[this](const Json& a,const CallContext&){if(a.value("method","")!="pair")throw Error("AccessDenied","Pair a named client before accessing the instance");return open_peer(a);},4,provider_message_limit,std::move(endpoint));
         int port=root_server_->start();save_private(profile_/"sdk/connection.bin",{{"url","http://127.0.0.1:"+std::to_string(port)+"/v1"},{"secret",token},{"sdkVersion",version}});
     }
     bridge_.send({{"type","ready"},{"version",version},{"control",control_}});

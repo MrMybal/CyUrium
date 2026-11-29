@@ -8,6 +8,7 @@
 #include "browser_sdk.hpp"
 #include "session_store.hpp"
 #include "updater.hpp"
+#include "application_layout.hpp"
 #include "json.hpp"
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
@@ -40,11 +41,11 @@ std::string utf8(const std::filesystem::path& path) {
     auto value=path.u8string();return {value.begin(),value.end()};
 }
 struct Options {
-    std::filesystem::path capture, metrics, profile, window_test,web_test,update_health,assistant_test;
-    std::string scenario = "home", driver, interface_style = "classic",url;
+    std::filesystem::path capture, metrics, profile, window_test,web_test,assistant_test;
+    std::string scenario = "home", driver, interface_style = "classic",url,updated_from;
     int width = 1360, height = 880;
     double seconds = 0;
-    bool background_test=false,mcp=false,assistant_sdk_test=false;
+    bool background_test=false,mcp=false,assistant_sdk_test=false,no_update_check=false;
 };
 Options options(int argc,char** argv) {
     Options result;
@@ -56,7 +57,8 @@ Options options(int argc,char** argv) {
         else if(arg=="--mcp")result.mcp=true;
         else if(arg=="--assistant-test")result.assistant_test=utf8_path(next());
         else if(arg=="--assistant-sdk-test"){result.assistant_test=utf8_path(next());result.assistant_sdk_test=true;}
-        else if(arg=="--update-health")result.update_health=utf8_path(next());
+        else if(arg=="--cy-updated-from")result.updated_from=next();
+        else if(arg=="--no-update-check")result.no_update_check=true;
         else if(arg=="--window-test")result.window_test=utf8_path(next());
         else if(arg=="--web-test")result.web_test=utf8_path(next());
         else if(arg=="--url")result.url=next();
@@ -182,15 +184,20 @@ SDL_Window* native_window(std::uint32_t viewport) {
 }
 
 int main(int argc,char** argv) {
-    if(auto result=run_update_helper(argc,argv);result>=0)return result;
     SDL_Window* window=nullptr;SDL_GPUDevice* device=nullptr;SDL_GPUTexture* logo=nullptr;SDL_Surface* icon=nullptr;
     std::vector<unsigned char> logo_pixels;std::unique_ptr<WebEngine> web_engine;bool context=false,platform=false,renderer=false;
     try {
         const Options config=options(argc,argv);
+        const ApplicationLayout app_layout(utf8_path(SDL_GetBasePath()));
+        auto* preference_path=(!app_layout.portable&&config.profile.empty())?SDL_GetPrefPath("CyUrium","CyUrium"):nullptr;
+        const auto selected_profile=config.profile.empty()?(app_layout.portable?app_layout.profile:(preference_path?utf8_path(preference_path):app_layout.root/"profile")):
+            (app_layout.portable&&config.profile.is_relative()?app_layout.root/config.profile:config.profile);
+        const auto profile=std::filesystem::weakly_canonical(std::filesystem::absolute(selected_profile));
+        SDL_free(preference_path);
+        if(app_layout.portable&&!config.profile.empty()&&config.profile.is_relative()&&!layout_within(profile,app_layout.root))
+            throw std::runtime_error("Le profil portable relatif sort de sa copie.");
         if(config.mcp){
-            auto* pref=SDL_GetPrefPath("CyUrium","CyUrium");
-            auto mcp_profile=std::filesystem::absolute(config.profile.empty()?(pref?utf8_path(pref):utf8_path(SDL_GetBasePath())/"profile"):config.profile);SDL_free(pref);
-            return run_mcp_bridge(utf8_path(SDL_GetBasePath()),mcp_profile);
+            return run_mcp_bridge(app_layout.root,profile);
         }
         if(!config.web_test.empty()||config.background_test)SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN,"0");
 #if defined(__linux__)
@@ -237,10 +244,8 @@ int main(int argc,char** argv) {
         logo=load_logo(device,icon,logo_pixels);set_browser_logo(ImTextureRef(reinterpret_cast<ImTextureID>(logo)));SDL_SetWindowIcon(window,icon);
         BrowserWorkspace workspace;auto primary=workspace.create_window();
         BrowserModel profile_model(workspace.profile,false);
-        auto* preference_path=SDL_GetPrefPath("CyUrium","CyUrium");
-        const auto profile=std::filesystem::absolute(config.profile.empty()?(preference_path?utf8_path(preference_path):utf8_path(SDL_GetBasePath())/"profile"):config.profile);
-        SDL_free(preference_path);
         const auto state_file=profile/"settings.txt";
+        BrowserUpdater updater(utf8_path(SDL_GetBasePath()),profile,config.no_update_check||!config.capture.empty()||!config.window_test.empty());
         const bool qa=!config.window_test.empty();
         const bool web_qa=!config.web_test.empty();
         if(web_qa||config.background_test)io.ConfigFlags|=ImGuiConfigFlags_NoMouse;
@@ -307,7 +312,7 @@ int main(int argc,char** argv) {
         SDL_ShowWindow(window);
         if(!qa&&config.capture.empty())web_engine=std::make_unique<WebEngine>(profile,web_qa,workspace.profile->services.hardware_acceleration);
         BrowserSdk sdk(utf8_path(SDL_GetBasePath()),profile);
-        if(!config.update_health.empty())workspace.profile->services.request("graphics-refresh");
+        if(!config.updated_from.empty())workspace.profile->services.notice="CyUrium a été mis à jour depuis la version "+config.updated_from+".";
         TabDragController drag;
         const auto web_tab=initial.selected;int web_phase=0,web_frame=0;
         const Page web_internal_pages[]={Page::Settings,Page::Bookmarks,Page::History,Page::Downloads,Page::Extensions};
@@ -319,10 +324,14 @@ int main(int argc,char** argv) {
         bool done=false,dirty=true,save_pending=false;int frames=0;double cpu_sum=0,cpu_max=0;
         const auto start=std::chrono::steady_clock::now();const double process_start=cpu_seconds();
         auto awake_until=start+std::chrono::milliseconds(650),changed_at=start;
-        auto checkpoint_at=start;
+        auto checkpoint_at=start;bool close_checkpointed=false;
         auto handle=[&](SDL_Event& event) {
             const bool closing_key=event.type==SDL_EVENT_KEY_DOWN&&(event.key.mod&(SDL_KMOD_CTRL|SDL_KMOD_GUI))&&(event.key.key==SDLK_W||event.key.key==SDLK_Q);
-            if(session_enabled&&(event.type==SDL_EVENT_QUIT||event.type==SDL_EVENT_WINDOW_CLOSE_REQUESTED||closing_key))sessions.checkpoint(workspace);
+            if(session_enabled&&!close_checkpointed&&(event.type==SDL_EVENT_QUIT||event.type==SDL_EVENT_WINDOW_CLOSE_REQUESTED||closing_key)){
+                // An updater closes every native window in one message batch.
+                // Preserve the whole workspace before shrinking it window by window.
+                sessions.checkpoint(workspace);close_checkpointed=true;
+            }
             ImGui_ImplSDL3_ProcessEvent(&event);dirty=true;
             awake_until=std::chrono::steady_clock::now()+std::chrono::milliseconds(650);
             if(event.type==SDL_EVENT_QUIT)done=true;
@@ -427,7 +436,15 @@ int main(int argc,char** argv) {
             }
         };
         while(!done&&workspace.size()) {
+            close_checkpointed=false;
             auto now=std::chrono::steady_clock::now();
+            const bool healthy=frames>=5
+#ifdef _WIN32
+                &&web_engine&&web_engine->ready()&&workspace.profile->services.state.value("ready",false)
+#endif
+                ;
+            if(updater.pump(workspace.profile->services,healthy)){dirty=true;awake_until=now+std::chrono::milliseconds(200);}
+            if(updater.shutdown_requested()){done=true;break;}
             if(sdk.pump(workspace,web_engine.get(),[&](WindowId from,TabId tab){
                 if(from)return detach(from,tab,{float(wx)+70,float(wy)+90});
                 return new_window({float(wx)+60,float(wy)+60,config.width*dpi,config.height*dpi});
@@ -464,10 +481,6 @@ int main(int argc,char** argv) {
                 dirty=true;awake_until=now+std::chrono::milliseconds(150);
                 for(const auto& event:web_engine->take_events()) {
                     if(sdk.event(event))continue;
-                    if(event.type=="update-ready"){
-                        if(begin_update(utf8_path(event.value),utf8_path(SDL_GetBasePath()),profile,workspace.profile->services.notice))done=true;
-                        continue;
-                    }
                     if(event.type=="extension-tab-close"){workspace.close_tab(workspace.owner(event.tab),event.tab);sync_views();continue;}
                     if(event.type=="new-tab"&&!workspace.owner(event.tab)){
                         if(auto* target=workspace.find(focused)){target->new_tab();target->navigate(event.url);}continue;
@@ -638,6 +651,7 @@ int main(int argc,char** argv) {
                 }
                 return result;
             };
+            if(updater.pump(workspace.profile->services,healthy))awake_until=now+std::chrono::milliseconds(200);
             if(web_engine)web_engine->sync(workspace,web_placements());
             ImGui::UpdatePlatformWindows();
             for(const auto& [_,view]:views)if(auto* native=native_window(view->last.viewport)) {
@@ -676,9 +690,6 @@ int main(int argc,char** argv) {
                 if(actions.close)workspace.close_window(id);
             }
             sync_views();++frames;dirty=frames<5;
-            if(!config.update_health.empty()&&frames>=5&&config.update_health.parent_path()==profile&&web_engine&&web_engine->ready()&&workspace.profile->services.state.value("ready",false)&&!std::filesystem::exists(config.update_health)){
-                std::ofstream health(config.update_health);health<<"{\"started\":true,\"version\":\"" CYURIUM_VERSION "\"}";
-            }
         }
         if(web_qa){
             web_check(web_complete,"Web scenario did not complete");
@@ -711,7 +722,13 @@ int main(int argc,char** argv) {
                 <<"  \"elapsed_seconds\": "<<elapsed<<",\n  \"rendered_frames\": "<<frames
                 <<",\n  \"ui_build_mean_ms\": "<<(frames?cpu_sum/frames:0)<<",\n  \"ui_build_max_ms\": "<<cpu_max
                 <<",\n  \"process_cpu_ms\": "<<(cpu_seconds()-process_start)*1000
-                <<",\n  \"resident_memory_mb\": "<<resident_mb()<<"\n}\n";
+                <<",\n  \"resident_memory_mb\": "<<resident_mb()
+                <<",\n  \"cyinstaller_managed\": "<<(workspace.profile->services.state.value("update",nlohmann::json::object()).value("managed",false)?"true":"false")
+                <<",\n  \"cyinstaller_status\": "<<nlohmann::json(workspace.profile->services.state.value("update",nlohmann::json::object()).value("status",std::string())).dump()
+                <<",\n  \"cyinstaller_operation\": "<<nlohmann::json(workspace.profile->services.state.value("update",nlohmann::json::object()).value("operation",std::string())).dump()
+                <<",\n  \"cyinstaller_exit_code\": "<<workspace.profile->services.state.value("update",nlohmann::json::object()).value("exitCode",0)
+                <<",\n  \"gecko_ready\": "<<(web_engine&&web_engine->ready()?"true":"false")
+                <<",\n  \"gecko_services_ready\": "<<(workspace.profile->services.state.value("ready",false)?"true":"false")<<"\n}\n";
             if(!report)throw std::runtime_error("Could not write metrics");
         }
         if(config.capture.empty()&&!qa&&!profile_model.save(state_file))SDL_Log("Could not save settings on exit");

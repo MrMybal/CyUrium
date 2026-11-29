@@ -1,7 +1,7 @@
 # MCP, CLI et conversation native
 
-Guide de **CyUrium 0.4.0 Alpha 1**, disponible dans les [Releases GitHub](https://github.com/MrMybal/CyUrium/releases/tag/v0.4.0-alpha.1).
-**CyMCPSDK 0.7.0**, révision `791d4d7d7680213b282ec8529d248a10f8494d77`, est compilé en C++ depuis les sources locales de CyMCPSDK. Le snapshot inchangé et ses empreintes sont dans `third_party/cymcpsdk/` et `sdk/cymcpsdk.lock.json` ; aucun dépôt voisin n’est nécessaire pour reconstruire.
+Guide de **CyUrium 0.5.0** et de son SDK natif. Les [Releases GitHub](https://github.com/MrMybal/CyUrium/releases/tag/v0.5.0) distribuent les éditions Windows et la préversion d’interface Linux.
+**CyMCPSDK 0.7.5**, révision `35d2d4fd85982d3d0ba278594e85fa37f325b4f2`, est compilé en C++ depuis les sources locales de CyMCPSDK. Le snapshot inchangé et ses empreintes sont dans `third_party/cymcpsdk/` et `sdk/cymcpsdk.lock.json` ; aucun dépôt voisin n’est nécessaire pour reconstruire.
 
 Modules liés : **Core, Platform, Http, MCP, AI**. Local, ChatUI et ChatApp sont désactivés. Le snapshot CyUI du navigateur ne contient pas DocumentViews, requis par ChatUI : le panneau Dear ImGui utilise **Conversation**. `CyUrium.exe` et `CyUriumCLI.exe` n’embarquent plus Python. Python reste un outil de compilation et de tests pour le développeur.
 
@@ -10,6 +10,46 @@ Modules liés : **Core, Platform, Http, MCP, AI**. Local, ChatUI et ChatApp sont
 Le catalogue métier est dans `sdk/operations.json`. Le même **Registry** sert au panneau, au CLI et au serveur MCP. Les handlers passent par les pipes du compagnon possédé et exécutent les mutations sur le thread UI existant ; les opérations DOM utilisent les acteurs Gecko.
 
 L’accès externe est désactivé par défaut. Dans **Paramètres > Système**, activer CyMCPSDK, puis séparément le contrôle du navigateur si nécessaire. Le panneau Conversation fonctionne sans accès externe. Les autorisations natives de shell/fichiers des agents restent refusées : le contrôle des onglets ne leur accorde pas de permission système supplémentaire.
+
+### Découverte locale depuis le SDK 0.7.5
+
+La mise à jour conserve les choix existants : accès externe désactivé par défaut,
+authentification obligatoire quand il est activé, et contrôle du navigateur séparé.
+**Aucun passage au profil Free.** Les options privées et les historiques sont conservés.
+
+Le serveur HTTP racine existant publie `GET /.well-known/cymcp` sans jeton :
+
+```json
+{"protocol":"mcp","path":"/mcp","name":"CyUrium","version":"0.5.0","requiresToken":true}
+```
+
+Cette réponse non mise en cache ne contient ni secret ni catalogue. Les protections
+Host/Origin restent actives. L’annonce n’existe que lorsque l’accès externe est activé.
+Le scan des ports est assuré par **CyMCPHub** ; CyUrium ne lance aucun scan.
+`probe_local_mcp` peut reconnaître l’application protégée sans appeler ses outils.
+
+`LocalMcpEndpoint` utilise un handler MCP distinct sur `/mcp`, avec le jeton racine
+existant, et une identité réservée `client:local-mcp`. Les clients partageant ce jeton
+partagent cette identité. Les clients CLI nommés conservent leurs identités et leurs
+jobs séparés. `/v1` garde son authentification et accepte seulement l’appairage sur
+le serveur racine ; les endpoints clients continuent de servir SDK et MCP.
+Les commandes CLI/MCP stdio restent la voie habituelle d’appairage automatique.
+
+Sous Windows, `tools/build.py` compile également libcurl 8.23.0 depuis l’archive
+vérifiée par SHA-256 dans `tools/prepare_curl.py`, avec TLS Schannel, le magasin
+de certificats Windows et le runtime statique. Aucun DLL libcurl ni moteur IA
+supplémentaire n’est nécessaire. Les builds CMake directs doivent fournir
+`CURL_ROOT` ; Linux/macOS utilisent leur libcurl de développement.
+
+`python tools/test_sdk.py` teste l’annonce, le probe natif, les refus sans jeton,
+les appels métier réels et la conservation des choix après redémarrage.
+Pour inclure la détection réelle du Hub, définir `CYURIUM_TEST_MCP_HUB` avec le
+chemin de `CyMCPHubMcp.exe`. Les quatre profils du SDK sont vérifiés uniquement
+dans un serveur de test isolé, sans changer le profil de l’application.
+
+Les scénarios développeur SDK et conversation s'exécutent avec `tools/test_sdk.py` et `tools/test_assistant.py`.
+La détection est validée avec le CLI CyMCPHub recompilé avec le SDK 0.7.5 ;
+les anciens binaires Hub testés ne reconnaissaient pas l’annonce protégée.
 
 | Opérations partagées | Comportement réel |
 | --- | --- |

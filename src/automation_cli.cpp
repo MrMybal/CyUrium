@@ -1,15 +1,28 @@
 // SPDX-FileCopyrightText: 2026 Cyberalien
 // SPDX-License-Identifier: GPL-3.0-only
 #include "automation.hpp"
+#include "application_layout.hpp"
 #include "../third_party/cymcpsdk/src/mcp_headers.hpp"
 #include <fstream>
 #include <iostream>
+#include <optional>
 #ifdef _WIN32
 #include <windows.h>
 #include <shellapi.h>
 #endif
 using namespace cyurium::automation;
 namespace {
+std::optional<cyurium::ApplicationLayout> local_layout(){
+#ifdef _WIN32
+    std::wstring executable(32768,L'\0');const auto size=GetModuleFileNameW(nullptr,executable.data(),DWORD(executable.size()));
+    if(!size||size>=executable.size())throw std::runtime_error("Cannot locate the native CLI");executable.resize(size);
+    return cyurium::ApplicationLayout(std::filesystem::path(executable).parent_path());
+#elif defined(__linux__)
+    return cyurium::ApplicationLayout(std::filesystem::read_symlink("/proc/self/exe").parent_path());
+#else
+    return std::nullopt;
+#endif
+}
 std::string read_file(const std::filesystem::path& path){std::ifstream stream(path,std::ios::binary);if(!stream)throw Error("InvalidArguments","Cannot open JSON arguments file");return {(std::istreambuf_iterator<char>(stream)),{}};}
 int stdio_proxy(const Json& connection){
     std::mutex output,session_mutex;std::string session,protocol;cymcp::Cancellation lifetime;
@@ -56,9 +69,14 @@ int main(int argc,char** argv){
 #else
         for(int i=1;i<argc;++i)args.emplace_back(argv[i]);
 #endif
-        auto profile=default_profile();std::string client="terminal",json="{}",legacy_env;bool offline=false,control=false,external=false,help=false;std::vector<std::string> positional;
+        const auto layout=local_layout();
+        auto profile=layout&&layout->portable?layout->profile:default_profile();std::string client="terminal",json="{}",legacy_env;bool offline=false,control=false,external=false,help=false;std::vector<std::string> positional;
         for(std::size_t i=0;i<args.size();++i){auto value=[&](){if(++i>=args.size())throw Error("InvalidArguments","Option requires a value");return args[i];};
-            if(args[i]=="--profile"||args[i]=="--instance")profile=std::filesystem::absolute(std::filesystem::u8path(value()));
+            if(args[i]=="--profile"||args[i]=="--instance"){
+                const auto selected=std::filesystem::u8path(value());
+                profile=std::filesystem::weakly_canonical(std::filesystem::absolute(layout&&layout->portable&&selected.is_relative()?layout->root/selected:selected));
+                if(layout&&layout->portable&&selected.is_relative()&&!cyurium::layout_within(profile,layout->root))throw Error("InvalidArguments","Relative portable profile escapes its copy");
+            }
             else if(args[i]=="--client")client=value();else if(args[i]=="--legacy-token-env")legacy_env=value();else if(args[i]=="--args")json=value();else if(args[i]=="--args-file")json=read_file(std::filesystem::u8path(value()));
             else if(args[i]=="--offline")offline=true;else if(args[i]=="--control")control=true;else if(args[i]=="--external")external=true;else if(args[i]=="--json"){}else if(args[i]=="--help"||args[i]=="-h")help=true;
             else if(args[i].starts_with("--"))throw Error("InvalidArguments","Unknown option: "+args[i]);else positional.push_back(args[i]);

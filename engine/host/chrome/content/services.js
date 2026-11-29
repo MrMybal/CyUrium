@@ -136,7 +136,7 @@ async function initServices(){
  Services.obs.addObserver({observe(subject){extensionPermission({wrappedJSObject:{info:subject.wrappedJSObject}});}},"webextension-update-permission-prompt");
  Services.obs.addObserver({observe:permissionsSnapshot},"perm-changed");
  try{await ensureBundledExtensions();}catch(error){console.error(error);publish("error","Installation du bloqueur de publicités : "+String(error));}
- permissionsSnapshot();await extensionsSnapshot();graphicsSnapshot();await initUpdates();publish("ready",true);
+ permissionsSnapshot();await extensionsSnapshot();graphicsSnapshot();publish("ready",true);
 }
 async function serviceCommand(m){
  if(m.type==="prompt-answer"){finishPrompt(m.id,m);return true;}

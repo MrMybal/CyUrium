@@ -40,8 +40,11 @@ def prepare(app):
             if (manifest['browser_specific_settings']['gecko']['id'] != addon['id'] or
                     manifest['version'] != addon['version'] or 'META-INF/mozilla.rsa' not in z.namelist()):
                 raise RuntimeError('Bundled extension identity/version/signature envelope mismatch')
-            (target/(addon['id']+'-LICENSE.txt')).write_bytes(z.read('LICENSE.txt'))
-            generated.append('extensions/'+addon['id']+'-LICENSE.txt')
+            # Keep legal notices as data filenames, outside the add-on ID namespace.
+            # The signed XPI and its embedded licence remain byte-for-byte unchanged.
+            license_name=Path(addon['file']).stem+'-LICENSE.txt'
+            (target/license_name).write_bytes(z.read('LICENSE.txt'))
+            generated.append('extensions/'+license_name)
         # Preserve Mozilla's signature and the extension's complete embedded
         # licences, filter lists and third-party notices without rewriting it.
         shutil.copy2(package, target/addon['file'])

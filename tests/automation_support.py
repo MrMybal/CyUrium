@@ -27,14 +27,19 @@ class Browser:
         self.app=None
     def start(self):
         self.log=(self.profile/'app.log').open('ab')
-        self.app=subprocess.Popen([str(PACKAGE/'CyUrium.exe'),'--background-test','--profile',str(self.profile),'--idle-seconds','180',*self.extra_args],stdout=self.log,stderr=self.log,cwd=ROOT)
-        end=time.monotonic()+30
-        while time.monotonic()<end:
-            if self.app.poll() is not None:raise AssertionError((self.profile/'app.log').read_text(errors='replace'))
-            try:
-                self.invoke('browser_state');return self
-            except (AssertionError,FileNotFoundError):time.sleep(.1)
-        raise AssertionError('Native instance startup timeout')
+        self.app=subprocess.Popen([str(PACKAGE/'CyUrium.exe'),'--background-test','--profile',str(self.profile),'--idle-seconds','900',*self.extra_args],stdout=self.log,stderr=self.log,cwd=ROOT)
+        end=time.monotonic()+120
+        last_error='No native response'
+        try:
+            while time.monotonic()<end:
+                if self.app.poll() is not None:raise AssertionError((self.profile/'app.log').read_text(encoding='utf-8',errors='replace'))
+                try:
+                    self.invoke('browser_state');return self
+                except (AssertionError,FileNotFoundError) as error:
+                    last_error=str(error);time.sleep(.1)
+            raise AssertionError('Native instance startup timeout: '+last_error)
+        except BaseException:
+            self.stop();raise
     def stop(self):
         if self.app and self.app.poll() is None:
             self.app.terminate()

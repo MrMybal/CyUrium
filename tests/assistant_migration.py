@@ -16,6 +16,8 @@ class Provider(BaseHTTPRequestHandler):
         body=b'{"models":[{"name":"fixture","model":"fixture"}]}'
         self.send_response(200);self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
     def do_POST(self):
+        if self.path!='/api/chat':
+            self.send_error(404);return
         GENERATIONS.append(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
         body=b'{"message":{"content":"Restored answer"},"done":true}\n'
         self.send_response(200);self.send_header('Content-Type','application/x-ndjson');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)

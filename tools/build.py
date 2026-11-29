@@ -21,6 +21,10 @@ def main():
     parser.add_argument('--configuration', choices=('Release', 'Debug'), default='Release')
     parser.add_argument('--run', action='store_true')
     parser.add_argument('--core-only', action='store_true')
+    parser.add_argument('--build-dir', type=Path, help='Alternative build directory, including a system-temp directory')
+    parser.add_argument('--skip-package', action='store_true', help='Build and test without assembling dist')
+    parser.add_argument('--skip-configure', action='store_true', help='Reuse an existing CMake configuration; build-system regeneration still applies')
+    parser.add_argument('--curl-root', type=Path, help='Reuse a trusted source-built static libcurl installation')
     args = parser.parse_args()
     env = dict(os.environ)
     cmake = shutil.which('cmake')
@@ -51,17 +55,29 @@ def main():
                      '-DCMAKE_C_COMPILER=' + (tools / 'cl.exe').as_posix(),
                      '-DCMAKE_CXX_COMPILER=' + (tools / 'cl.exe').as_posix(),
                      '-DCMAKE_RC_COMPILER=' + (sdk_bin / 'rc.exe').as_posix()]
+        from prepare_curl import prepare as prepare_curl
+        curl_root = args.curl_root.resolve() if args.curl_root else prepare_curl(cmake, ninja, args.configuration, env)
+        configure += ['-DCURL_ROOT=' + curl_root.as_posix(), '-DCURL_USE_STATIC_LIBS=ON']
     if not cmake or not Path(cmake).is_file():
         raise RuntimeError('CMake 3.24+ is required.')
     suffix = '-core' if args.core_only else ''
-    build = ROOT / 'build' / (sys.platform + '-' + args.configuration.lower() + suffix)
+    build = args.build_dir.resolve() if args.build_dir else ROOT / 'build' / (sys.platform + '-' + args.configuration.lower() + suffix)
+    if args.build_dir:
+        # Reuse the already extracted official dependencies when available. Besides
+        # avoiding downloads, their source paths stay under the source prefix map.
+        for name in ('sdl3','imgui'):
+            dependency=ROOT/'build'/(sys.platform+'-'+args.configuration.lower())/'_deps'/(name+'-src')
+            if dependency.is_dir():configure.append('-DFETCHCONTENT_SOURCE_DIR_'+name.upper()+'='+dependency.as_posix())
     command = [cmake, '-S', str(ROOT), '-B', str(build), *configure,
                '-DCMAKE_BUILD_TYPE=' + args.configuration,
                '-DCYURIUM_BUILD_APP=' + ('OFF' if args.core_only else 'ON')]
-    subprocess.run(command, env=env, check=True)
+    if args.skip_configure:
+        if not (build/'CMakeCache.txt').is_file():raise RuntimeError('Configure this build directory before using --skip-configure')
+    else:subprocess.run(command, env=env, check=True)
     subprocess.run([cmake, '--build', str(build), '--config', args.configuration, '--parallel', '4'], env=env, check=True)
     ctest = Path(cmake).with_name('ctest.exe' if sys.platform == 'win32' else 'ctest')
     subprocess.run([str(ctest), '--test-dir', str(build), '-C', args.configuration, '--output-on-failure'], env=env, check=True)
+    if args.skip_package:return
     executable = build / ('CyUrium.exe' if sys.platform == 'win32' else 'CyUrium.app/Contents/MacOS/CyUrium' if sys.platform == 'darwin' else 'CyUrium')
     if not args.core_only:
         platform_name = 'windows' if sys.platform == 'win32' else 'macos' if sys.platform == 'darwin' else 'linux'
@@ -79,6 +95,7 @@ def main():
             packaged = destination / executable.name
         notice_destination = destination/'CyUrium.app/Contents/Resources' if sys.platform == 'darwin' else destination
         notice_destination.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(build/'application.json',packaged.parent/'application.json')
         for name in ('LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md'):
             shutil.copy2(ROOT/name, notice_destination/name)
         print('Executable:', packaged, flush=True)

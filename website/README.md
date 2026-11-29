@@ -96,4 +96,4 @@ is stored in the repository. Local build and preview commands do not deploy.
 
 The Pages workflow is manual. A push only updates source documents; it does not
 deploy this site. Build and verify locally before an explicitly requested Pages
-deployment. Download links target the 0.4.0 Alpha 1 release.
+deployment. Download links target the 0.5.0 Alpha 2 release.

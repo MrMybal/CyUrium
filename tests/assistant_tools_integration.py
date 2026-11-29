@@ -18,6 +18,8 @@ class Provider(BaseHTTPRequestHandler):
         body=(json.dumps({'models':[{'name':'fixture','model':'fixture'}]}) if self.path=='/api/tags' else '<!doctype html><title>Attached page</title><h1>Real attached text</h1><input type="password" value="NO_PASSWORD_LEAK">').encode()
         self.send_response(200);self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
     def do_POST(self):
+        if self.path!='/api/chat':
+            self.send_error(404);return
         body=json.loads(self.rfile.read(int(self.headers['Content-Length'])));REQUESTS.append(body)
         self.send_response(200);self.send_header('Content-Type','application/x-ndjson');self.end_headers()
         try:
@@ -33,7 +35,11 @@ class Provider(BaseHTTPRequestHandler):
                 calls=[('cy_tools_search',{'query':'bookmarks_add'}),('cy_tools_describe',{'name':'bookmarks_add'}),('cy_tools_call',{'name':'bookmarks_add','arguments':{'title':'Panel tool bookmark','url':'https://example.org/panel'}}),('cy_tools_call',{'name':self.server.remote_add,'arguments':{'title':'Remote panel bookmark','url':'https://example.org/remote'}}),('cy_tools_call',{'name':self.server.remote_error,'arguments':{'tabId':99999999,'url':'https://example.org'}}),('cy_tools_call',{'name':resource,'arguments':{'uri':'cyurium://browser/state'}}),('cy_tools_call',{'name':resource,'arguments':{'uri':'cyurium://browser/state'}}),('cy_tools_call',{'name':resource,'arguments':{'uri':'cyurium://browser/state'}})]
                 if step==7:
                     state=remote.invoke('browser_state');remote.invoke('tab_open',{'windowId':state['windows'][0]['windowId'],'url':f'http://127.0.0.1:{self.server.server_port}/changed'})
-                    time.sleep(.5)
+                    deadline=time.monotonic()+20
+                    while '/changed' not in json.dumps(remote.invoke('resources_read',{'uri':'cyurium://browser/state'})):
+                        if time.monotonic()>deadline:raise AssertionError('Changed browser snapshot was not published')
+                        time.sleep(.1)
+                    time.sleep(2)
                 if step<len(calls):
                     name,args=calls[step];self.wfile.write((json.dumps({'message':{'content':'','tool_calls':[{'function':{'name':name,'arguments':args}}]},'done':False})+'\n').encode());self.wfile.flush();self.terminal()
                 else:self.frame('The native and remote tools ran. ');time.sleep(.25);self.frame('Response complete.');self.terminal()

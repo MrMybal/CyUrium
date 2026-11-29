@@ -1,217 +1,173 @@
-# Distribution depuis GitHub Releases
+# Distribution et migration vers CyInstaller
 
-## Alpha Windows installable
+[README anglais](../README.md) · [README français](../README.fr.md)
 
-La préversion [0.4.0 Alpha 1](https://github.com/MrMybal/CyUrium/releases/tag/v0.4.0-alpha.1)
-est distribuée dans le dépôt public du projet : installateur Windows x64,
-ZIP portable, archive des sources correspondantes et `SHA256SUMS`.
-L’installateur Inno Setup propose français/anglais, installe pour le compte
-courant sans élévation et crée les raccourcis et la désinstallation Windows.
-La désinstallation conserve le profil situé hors du dossier de l’application.
+CyUrium **0.5.0** utilise CyInstaller **0.1.0**, révision
+`410d520f2f7298f61f8046b27d1e7ce0f338a37a`. Les moteurs Windows x64 et Linux x64
+proviennent de cette release. Leurs archives et exécutables sont verrouillés par
+SHA-256 dans `.cyinstaller/engine.lock.json` et vérifiés avant exécution.
 
-Cette alpha utilise des téléchargements manuels. L’installateur ne porte pas de
-signature Authenticode et aucun manifeste de mise à jour automatique n’est publié.
-La clé de publication différée n’est pas générée par la préparation de l’installateur.
+## Contrat et données conservées
 
-Après compilation et tests, avec le compilateur officiel Inno Setup 7 :
+- Identité permanente : `mrmybal.cyurium`.
+- Dépôt de distribution public : `MrMybal/CyUrium`, sans changement de visibilité.
+- Installation Windows utilisateur : `{programs}/CyUrium-CyInstaller`.
+- Profil Windows existant : `%APPDATA%\CyUrium\CyUrium`, conservé.
+- Profil Linux SDL existant : `$XDG_DATA_HOME/CyUrium/CyUrium`, ou
+  `~/.local/share/CyUrium/CyUrium`, déclaré parmi les données complémentaires.
+- Les chemins `--profile` choisis explicitement restent utilisables. Ils ne sont
+  ni déplacés ni ajoutés aux catégories de suppression du programme.
+- Aucun fichier du programme n'est déclaré mutable. Les projets et documents
+  restent hors du payload géré.
+
+## Mode GitHub sans clé
+
+```json
+"signing": { "mode": "github" }
+```
+
+Le moteur utilise le dépôt configuré, HTTPS et les empreintes SHA-256 de release.
+Il n'y a **aucune signature cryptographique d'éditeur**, aucune clé à générer,
+aucun argument `--key`, ni workflow de signature. Ce mode dépend de la confiance
+accordée au compte GitHub et à son dépôt ; une empreinte publiée avec un fichier
+n'est pas une attestation indépendante de son éditeur. Les exécutables Windows
+ne sont pas signés Authenticode.
+
+Les assets publics sont consultables sans compte GitHub. Aucun jeton n'est
+embarqué dans CyUrium. L'accès Git du mainteneur sert uniquement à obtenir le
+moteur privé et à publier ; il reste sur sa machine.
+
+L'absence de `signing.mode` signifierait encore Ed25519. Une installation ayant
+adopté Ed25519 ou une autorité racine refuse la rétrogradation ordinaire vers
+GitHub. Les anciennes releases publiques 0.3/0.4 utilisaient Inno et n'avaient
+pas établi cette confiance CyInstaller. Les essais locaux Ed25519 de 0.4.1
+n'ont pas été distribués ; leurs copies doivent être remplacées explicitement
+par un setup/archive GitHub distinct, après sauvegarde des données.
+
+## Adaptateur applicatif
+
+Toutes les commandes passent par `_cyinstall/cyinstall` et `cyinstall-ui` de
+l'installation ou de la copie portable courante, avec `.exe` sous Windows.
+Le navigateur ne choisit ni ne télécharge ni ne remplace lui-même les payloads.
+Les vérifications et le retour arrière appartiennent au moteur.
+
+L'adaptateur lance ses processus dans un travailleur annulable, analyse le
+résultat JSON final et conserve les erreurs. Une recherche manuelle omet
+`--auto` ; l'automatique respecte les réglages enregistrés du moteur.
+
+`startup` précède `confirm`. Sous Windows, la confirmation attend le profil,
+plusieurs frames natives et les services Gecko. La préversion Linux confirme
+son interface native ; elle n'annonce pas un Gecko absent comme opérationnel.
+Le code `103` ouvre la fenêtre de retour arrière et déclenche une sortie normale
+seulement après lancement réussi du relais.
+
+**Ouvrir CyInstaller** lance `update ui --wait-pid PID --relaunch`. Ouvrir cette
+fenêtre laisse le navigateur utilisable ; **Plus tard** permet de continuer.
+L'acceptation demande une fermeture normale avec sauvegarde des sessions et
+réglages. La relance conserve les profils personnalisés et traite
+`--cy-updated-from`.
+
+## Copies portables autonomes
+
+Utiliser le véritable `CyUrium-VERSION-PLATEFORME-portable.zip`, jamais le
+`-portable-payload.zip` réservé au moteur. Extraire toute l'archive dans un
+nouveau dossier accessible en écriture.
+
+- `_cyinstall/portable.json`, le reçu relatif et `app-install.json` sont produits
+  par CyInstaller ; l'application n'en fabrique pas.
+- Le profil local est `UserData/profile`, incluant réglages, conversations,
+  sessions, permissions, données Gecko et options SDK.
+- `profiles/` est également conservé pour les profils supplémentaires.
+- Les dossiers relatifs sont résolus depuis la vraie racine de cette copie.
+  Les traversées et liens sortant de cette racine sont refusés.
+- Chaque copie utilise son propre état et son propre updater, même après
+  déplacement du dossier. Aucune installation globale n'est sélectionnée.
+
+Les données DPAPI Windows restent liées au compte Windows : déplacer le dossier
+sur la même machine fonctionne ; changer de machine ou de compte ne garantit
+pas le déchiffrement des anciennes conversations et sessions. Linux utilise les
+protections de fichiers de son compte utilisateur.
+
+## Première migration depuis Inno ou une copie portable
+
+1. Fermer l'ancienne édition et sauvegarder son profil hors des dossiers du
+   programme. Vérifier la sauvegarde avant toute migration.
+2. Pour une installation, exécuter manuellement le nouveau setup connu dans la
+   destination distincte et vide `CyUrium-CyInstaller`. L'ancien updater ne peut
+   authentifier automatiquement cette transition.
+3. Pour un ancien ZIP, extraire le nouveau portable dans un dossier distinct.
+   L'ancien ZIP utilisait le profil système : copier explicitement le profil
+   sauvegardé dans `UserData/profile` si l'on veut reprendre ses données.
+4. Vérifier favoris, sessions, conversations et droits SDK. Ne pas ouvrir deux
+   éditions simultanément sur le même profil.
+5. Garder l'ancien programme et la sauvegarde jusqu'à validation. Aucun ancien
+   désinstalleur, déplacement ou nettoyage destructif n'est exécuté automatiquement.
+
+Une édition déjà gérée utilise son moteur. Une édition gérée incomplète demande
+une réparation ou un setup/archive de confiance ; une copie brute de l'exécutable
+CyInstaller ne constitue pas une installation.
+
+## Compiler et configurer
 
 ```powershell
+python tools/fetch_cyinstaller.py
 python tools/build.py
-python -m unittest discover -s tests -p test_windows_package.py
-python tools/package_windows.py --iscc 'C:\Program Files\Inno Setup 7\ISCC.exe' --output dist/releases/alpha
-python tools/package_source.py --output dist/releases/alpha
 ```
 
-Le compilateur utilisé pour cette alpha est verrouillé dans
-`packaging/windows/compiler.lock.json`. Vérifier son empreinte et sa signature
-officielle avant son exécution. Le script de paquet crée un staging neuf, conserve
-uniquement les fichiers Gecko approuvés et contrôle les profils et chemins locaux.
-Il refuse d’écraser un jeu de paquets existant. L’archive des sources provient du
-commit Git et ajoute les archives officielles verrouillées de SDL, Dear ImGui et
-uBlock Origin. Les bibliothèques déjà vendues dans le dépôt restent incluses.
+`fetch_cyinstaller.py --archive CHEMIN` vérifie aussi une archive déjà téléchargée.
+Le mainteneur peut sinon compiler le commit verrouillé avec
+`python tools/build_cyinstaller.py --source D:\_Project\CyInstaller` et fournir
+explicitement son moteur local au paquetage.
 
-## Publication locale et workflows manuels
+La CLI et le SDK CyUrium sont compilés depuis leurs sources. Le SDK reste en
+0.7.5 (`35d2d4f`), avec son verrou de provenance. Le profil Free reste désactivé
+et les choix lecture/contrôle enregistrés sont préservés.
 
-Les workflows Desktop, Pages et Release sont uniquement déclenchés manuellement.
-Un push ou un tag ne lance pas de compilation ni de déploiement. Pour publier une
-alpha compilée localement, pousser le commit et son tag, créer une préversion
-GitHub puis joindre l’installateur, le ZIP portable, les sources correspondantes
-et `SHA256SUMS`. Aucun workflow Actions n’est nécessaire pour ces assets.
-La vitrine peut être compilée localement ; son déploiement Pages reste séparé.
+Pour Linux, compiler dans un WSL existant ou une machine Ubuntu 24.04+ avec
+CMake, Ninja/Make, g++, libcurl et les dépendances X11/Vulkan. Cette édition est
+une **préversion d'interface sans rendu Gecko**, pas un navigateur Linux complet.
 
-Le paquet 0.4.0 contient `CyUriumCLI.exe` et les sources CyMCPSDK vendues dans
-l’archive correspondante. Il n’embarque plus le runtime Python ni les wrappers
-CyToolsCore. Les profils et les anciennes bases de jobs sont hors du paquet.
-
-## Canal de mises à jour signées
-
-La distribution utilise un **dépôt public dédié aux Releases**. Le dépôt du code
-peut rester privé. Aucun compte GitHub, jeton ou outil Python n’est nécessaire
-sur les machines qui exécutent le navigateur. Le nom du dépôt public n’est pas
-encore renseigné dans cette copie du projet.
-
-## Fonctionnement du client Windows
-
-`assets/update-channel.json` contient le dépôt `propriétaire/nom`, le canal,
-le nom du manifeste de plateforme et la clé publique du mainteneur.
-
-- `stable` consulte l’API `/repos/{owner}/{repo}/releases/latest` et refuse les
-  brouillons et préversions.
-- `preview` examine les 30 dernières Releases, ignore les brouillons et choisit
-  la version numérique la plus élevée contenant le manifeste Windows. Une
-  préversion porte aussi un numéro `major.minor.patch` et le drapeau GitHub
-  « Pre-release » ; les suffixes `-beta` ne sont pas encore gérés.
-- Le tag doit être `v0.3.1` ou `0.3.1`, pour un manifeste signé de version `0.3.1`.
-  Une version inférieure ou égale à celle installée n’est jamais proposée.
-- Une vérification automatique est programmée après le démarrage du moteur web,
-  puis au plus une fois par jour. Son horodatage est conservé dans le profil.
-  `auto_check: false` désactive cette programmation. La vérification manuelle
-  reste disponible dans **Paramètres > Système**.
-- Le téléchargement et le redémarrage restent déclenchés par l’utilisateur.
-  Une version déjà préparée garde son bouton d’installation. Une limite de
-  requêtes GitHub suspend les vérifications pendant le délai annoncé.
-
-La signature du manifeste est vérifiée en ECDSA P-256/SHA-256. Elle lie la
-version, la plateforme, l’URL, la taille et l’empreinte SHA-256 du ZIP. L’URL et
-la taille doivent également correspondre à un asset de la même Release. Les
-redirections des assets GitHub sont prises en charge ; chaque étape exige HTTPS
-et les requêtes n’envoient pas les cookies du navigateur.
-
-Le ZIP contient le navigateur entier et Gecko. Après extraction contrôlée, le
-helper vérifie chaque fichier, attend la fermeture du navigateur et remplace
-l’installation. Le nouveau shell et les services Gecko doivent démarrer pour
-valider l’installation. Sinon, le helper remet l’ancienne installation en place
-et la relance avec le même profil. La dernière erreur d’installation est affichée
-dans les paramètres. L’ancienne installation reste dans un dossier de secours
-adjacent ; aucune suppression automatique de ces sauvegardes n’est effectuée.
-
-La mise à jour native reste limitée à **Windows x64**. Le nom des manifestes
-laisse de la place aux autres plateformes, dont le moteur natif reste à porter.
-
-## Préparer les clés et le premier paquet
-
-Installer la dépendance réservée au mainteneur :
+## Produire les releases localement
 
 ```powershell
-python -m pip install -r tools/requirements-release.txt
-python tools/release.py keygen --key 'D:\Keys\CyUrium\release-private.pem'
-```
-
-La commande affiche `public_key_spki`. Conserver la clé privée hors du dépôt et
-la même clé pour les versions successives ; la rotation de clé n’est pas gérée.
-Le client embarque uniquement la clé publique.
-
-Après création du dépôt public, initialisé par exemple avec un README :
-
-```powershell
-python tools/release.py configure --repository VOTRE_COMPTE/CyUrium-Releases --key 'D:\Keys\CyUrium\release-private.pem' --channel stable --version 0.3.1
+python tools/release.py configure --version 0.5.0 --signing-mode github
 python tools/build.py
-python tools/release.py stage --output dist/release-source/CyUrium
-python tools/release.py package --source dist/release-source/CyUrium --key 'D:\Keys\CyUrium\release-private.pem' --repository VOTRE_COMPTE/CyUrium-Releases --version 0.3.1
+python tools/release.py package --output dist/releases/0.5.0-win --platform win-x64
 ```
 
-`configure` écrit le canal public et synchronise la version CMake, celle du moteur
-et son BuildID. Il accepte aussi `--public-key <SPKI-base64>` à la place de
-`--key`, ce qui permet de compiler sans accès à la clé privée. L’affichage du
-navigateur et le signal de santé utilisent la version CMake compilée.
+Sous Linux, utiliser le moteur Linux vérifié et `--source dist/linux/CyUrium`
+avec `--platform linux-x64`. La recette produit `.run`, `.deb`, ZIP portable et
+payload portable. Le `.deb` est installé/mis à jour par APT à partir du fichier
+local GitHub vérifié ; aucun dépôt APT éditeur n'est ajouté.
 
-`package` refuse une version différente du binaire préparé, une clé publique ou
-un dépôt embarqué différents de ceux annoncés, et les profils/liens présents
-dans le dossier à distribuer. Les fichiers produits dans `dist/releases/` sont :
+Publier tous les assets générés : setups hors ligne et websetups, ZIP complets,
+payloads installés et portables, moteurs par plateforme, `cyinstaller.json`,
+`update.json`, `SHA256SUMS.txt`, sources et export HTML hors ligne.
 
-| Fichier | Usage |
-| --- | --- |
-| `CyUrium-0.3.1-windows-x64.zip` | Navigateur portable complet |
-| `latest-windows-x64.json` | Manifeste signé utilisé par le client |
-| `SHA256SUMS` | Empreintes pour contrôle manuel |
+Les sorties Windows/Linux sont préparées séparément, puis rassemblées après
+comparaison de leur manifeste. `cyinstall release-manifest` génère le
+`update.json` commun depuis ces assets. Les empreintes sont recalculées sur
+l'ensemble final. Aucun `.sig` n'est annoncé en mode GitHub.
 
-Joindre ces trois fichiers à la Release `v0.3.1` dans le dépôt public. Sur le
-canal stable, cette Release doit être une publication complète et être la
-dernière Release selon GitHub. Les paquets n’incluent aucun profil utilisateur.
-Le nom `latest-windows-x64.json` est propre à chaque Release, sans fichier à
-modifier sur une branche du dépôt.
+Pour une version suivante, synchroniser CMake, métadonnées, changelog, tag et
+paquets. Fournir le précédent **update.json CyInstaller** via `--previous` ; un
+manifeste de l'ancien updater n'est pas compatible.
 
-La recette part de l’archive Gecko vérifiée et contrôle ses fichiers extraits.
-`runtime-files.json` enregistre les empreintes du runtime assemblé. La signature
-refuse un fichier modifié ou ajouté après cet assemblage, notamment un script
-d’autoconfiguration étranger. `stage` copie la liste approuvée dans un dossier
-neuf et distinct ; il ne retire aucun fichier d’un runtime utilisé localement.
-Le dossier de staging doit être neuf pour chaque préparation. Si un antivirus y
-ajoute des fichiers, le contrôle final refuse aussi la publication : utiliser
-alors un runner de compilation propre. La clé de publication reste à configurer
-ultérieurement ; ce contrôle n’en génère pas.
+## Vérification et limites
 
-## GitHub Actions dans le dépôt du code
+Les tests utilisent le bac à sable officiel et de vrais builds 0.4.1/0.5.0 avec
+la politique GitHub, sans génération de clé. Ils couvrent les setups, refus d'un
+payload altéré, recherches natives, relance, confirmation, données conservées,
+retour arrière et deux copies portables déplacées à côté d'une installation.
+Le pilote est `tools/test_cyinstaller.py` ; les tests SDK/chat sont séparés.
 
-Le workflow **Prepare signed Windows release** se déclenche manuellement. Il
-compile, exécute les tests natifs, teste la signature et le remplacement, puis
-produit un artefact téléchargeable. Les versions de dépendances de compilation
-et du moteur restent celles verrouillées dans le projet.
+Linux/macOS n'ont pas d'intégration Gecko native. Seule l'interface Linux x64 est
+conditionnée pour cette release ; aucun binaire macOS n'est annoncé. Sous Windows,
+CyInstaller peut laisser des dossiers d'installation vides à la désinstallation.
 
-Configurer les valeurs suivantes dans **Settings > Secrets and variables >
-Actions** du dépôt du code :
+## Publication sans GitHub Actions
 
-| Type | Nom | Valeur |
-| --- | --- | --- |
-| Variable | `CYURIUM_RELEASE_REPOSITORY` | `VOTRE_COMPTE/CyUrium-Releases` |
-| Variable | `CYURIUM_RELEASE_PUBLIC_KEY` | Clé publique SPKI base64 |
-| Secret | `CYURIUM_RELEASE_SIGNING_KEY` | Contenu PEM de la clé privée |
-| Secret facultatif | `CYURIUM_RELEASE_TOKEN` | Accès `Contents: write` au dépôt public de destination |
-
-Le jeton de publication est utilisé uniquement si l’option `create_draft` est
-cochée. Le workflow prépare alors une **Release en brouillon**, avec ses trois
-fichiers. La publication se fait ensuite depuis GitHub après relecture. Par
-défaut, il produit seulement l’artefact signé, sans écrire dans un autre dépôt.
-Une Release existante n’est pas écrasée. La clé privée est écrite dans le dossier
-temporaire du runner pour la signature, puis supprimée ; elle n’entre ni dans
-l’artefact ni dans le paquet du navigateur.
-
-Le workflow signé exige le dépôt de destination, les variables et les secrets
-indiqués ci-dessus. Il est indépendant de la publication manuelle de l’alpha.
-
-`python tools/check_gecko.py` compare le verrou avec la version ESR publiée par
-Mozilla, sans téléchargement de moteur ni installation. Le workflow refuse de
-préparer une publication si ce contrôle signale du retard. Une mise à niveau du
-verrou utilise des caches d’extraction séparés par empreinte d’archive. Toute
-nouvelle version du moteur doit ensuite repasser les essais d’intégration ; le
-contrôle de version seul ne prouve pas l’absence de vulnérabilité.
-
-## Validation et références
-
-CyUrium est désormais sous `GPL-3.0-only`. Les paquets contiennent `LICENSE`,
-`NOTICE` et `THIRD_PARTY_NOTICES.md` ; leur présence est exigée lors de la
-fabrication d’une Release. Avant toute publication publique des binaires,
-mettre également à disposition les sources correspondant exactement à la
-version distribuée, avec les scripts de compilation et les sources des
-dépendances requises, conformément à leurs licences. Un dépôt de développement
-privé reste possible si les destinataires peuvent obtenir ces sources par un
-autre moyen, par exemple une archive jointe à la Release. Le dossier `dist/`
-avec les seuls binaires ne constitue pas cette archive de sources.
-
-Conserver les licences et avis amont : Gecko reste sous MPL et ses licences
-associées, uBlock Origin sous sa GPL, les composants MIT sous MIT. Les profils,
-historiques, jetons et clés privées ne font pas partie des sources à publier.
-La publication de binaires conserve ces notices et les sources correspondantes.
-
-```powershell
-python -m unittest discover -s tests -p test_release.py
-python tools/test_update_channel.py
-python tools/test_updater.py
-python tools/test_security.py
-python tools/test_bridge_peer.py
-```
-
-Le test de transport utilise une API GitHub simulée en HTTP sur `127.0.0.1`,
-uniquement avec un profil QA isolé et les deux marqueurs de test explicites.
-Il vérifie aussi les redirections refusées, les signatures et fichiers altérés,
-les ZIP trop grands et chemins sortant du staging, la nouvelle tentative après
-un ZIP rejeté, les canaux, les limites d’API, l’absence de cookies et la
-vérification automatique.
-Le test ne modifie aucun magasin de certificats. Le téléchargement d’une vraie
-Release du futur dépôt reste à vérifier après sa publication.
-
-Contrats GitHub : [dernière Release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release),
-[téléchargement des assets et redirections](https://docs.github.com/en/rest/releases/assets#get-a-release-asset),
-[limites de l’API](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api),
-[secrets Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets),
-[création de brouillons avec gh](https://cli.github.com/manual/gh_release_create).
+Toutes les compilations et vérifications sont locales. Les trois workflows du
+dépôt n'écoutent que `workflow_dispatch` ; l'ancien workflow de release est en
+outre désactivé dans sa définition. Aucun n'est appelé lors de la publication.
+Les commits de release portent `[skip ci]`.

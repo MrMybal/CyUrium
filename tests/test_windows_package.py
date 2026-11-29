@@ -50,6 +50,18 @@ class WindowsPackageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Retired SDK runtime'):
             validate_package(self.root, '0.3.0')
 
+    def test_managed_engine_is_not_fabricated_in_payload(self):
+        reserved=self.root/'_cyinstall'
+        reserved.mkdir()
+        with self.assertRaisesRegex(ValueError,'reserved CyInstaller'):
+            validate_package(self.root,'0.3.0')
+
+    def test_retired_updater_configuration_is_rejected(self):
+        path=self.root/'assets/update-channel.json'
+        path.write_text('{}',encoding='utf-8')
+        with self.assertRaisesRegex(ValueError,'Retired updater'):
+            validate_package(self.root,'0.3.0')
+
 
 if __name__ == '__main__':
     unittest.main()

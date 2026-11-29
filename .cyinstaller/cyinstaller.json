@@ -1,0 +1,122 @@
+{
+  "$schema": "https://raw.githubusercontent.com/MrMybal/CyInstaller/main/schema/cyinstaller.schema.json",
+  "schema_version": 1,
+  "app": {
+    "id": "mrmybal.cyurium",
+    "name": "CyUrium",
+    "file_name": "CyUrium",
+    "publisher": "Cyberalien",
+    "description": {
+      "en": "A native Gecko browser with a Chrome-style interface and integrated AI/MCP tools.",
+      "fr": "Un navigateur Gecko natif avec une interface proche de Chrome et des outils IA/MCP intégrés."
+    },
+    "homepage": "https://github.com/MrMybal/CyUrium",
+    "icon": "assets/branding/urium.ico",
+    "license": "LICENSE"
+  },
+  "source": {
+    "github": "MrMybal/CyUrium"
+  },
+  "platforms": {
+    "windows": {
+      "archs": [
+        "x64"
+      ],
+      "min_os": "10.0.17763",
+      "main_executable": "CyUrium.exe"
+    },
+    "linux": {
+      "archs": [
+        "x64"
+      ],
+      "min_os": "Ubuntu 24.04",
+      "main_executable": "CyUrium"
+    }
+  },
+  "install": {
+    "scopes": [
+      "user"
+    ],
+    "default_scope": "user",
+    "default_dir": {
+      "user": "{programs}/CyUrium-CyInstaller"
+    },
+    "allow_custom_dir": true,
+    "launch_after_install": true
+  },
+  "paths": {
+    "config": "{appdata}/CyUrium/CyUrium",
+    "data": "{appdata}/CyUrium/CyUrium",
+    "cache": "{appdata}/CyUrium/CyUrium/gecko-localdata",
+    "logs": "{appdata}/CyUrium/CyUrium/logs",
+    "extra": [
+      {
+        "path": "{localappdata}/CyUrium/CyUrium",
+        "category": "data"
+      }
+    ]
+  },
+  "files": {
+    "mutable": []
+  },
+  "integration": {
+    "shortcuts": [
+      {
+        "location": "start_menu",
+        "name": "CyUrium",
+        "target": "{install_dir}/{app.main_executable}",
+        "icon": "{install_dir}/assets/branding/urium-logo.png"
+      },
+      {
+        "location": "desktop",
+        "name": "CyUrium",
+        "target": "{install_dir}/{app.main_executable}",
+        "option": "desktop_shortcut",
+        "icon": "{install_dir}/assets/branding/urium-logo.png"
+      }
+    ]
+  },
+  "processes": {
+    "close_strategy": "ask",
+    "graceful_timeout_s": 30,
+    "extra_names": []
+  },
+  "update": {
+    "channels": [
+      "stable",
+      "beta"
+    ],
+    "default_channel": "stable",
+    "check_interval_hours": 24,
+    "auto_download": false,
+    "confirm_startup": true,
+    "confirm_attempts": 2
+  },
+  "signing": {
+    "mode": "github"
+  },
+  "portable": {
+    "windows": true,
+    "linux": true,
+    "config": "UserData/profile",
+    "data": "UserData/profile",
+    "cache": "UserData/profile/gecko-localdata",
+    "logs": "UserData/profile/logs",
+    "preserve": [
+      "profiles"
+    ]
+  },
+  "linux_packages": {
+    "run": true,
+    "deb": {
+      "enabled": true,
+      "package": "cyurium",
+      "maintainer": "Cyberalien <9800352+MrMybal@users.noreply.github.com>",
+      "depends": "libc6 (>= 2.38), libstdc++6 (>= 13), libgcc-s1, libcurl4t64, libx11-6, libvulkan1, libgtk-3-0t64",
+      "section": "web",
+      "apt": {
+        "enabled": false
+      }
+    }
+  }
+}

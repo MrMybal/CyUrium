@@ -1,0 +1,73 @@
+{
+  "date": "2026-11-27",
+  "applicationVersion": "0.4.1",
+  "baselineVersion": "0.4.0",
+  "platform": "Windows x64",
+  "installer": {
+    "version": "0.1.0",
+    "revision": "a74e1b751e895cb60b6755e21f2bd387b040e91e",
+    "source": "Pinned Git revision extracted from the local CyInstaller checkout",
+    "compiledFromSource": true,
+    "matchingCliAndUi": true,
+    "staticMsvcRuntime": true
+  },
+  "sdk": {
+    "version": "0.7.5",
+    "revision": "35d2d4fd85982d3d0ba278594e85fa37f325b4f2",
+    "applicationFreeEnabled": false,
+    "savedAccessChoicesPreserved": true
+  },
+  "isolation": {
+    "officialCyInstallerSandbox": true,
+    "temporarySigningKeyOutsideRepository": true,
+    "realUserProfileModified": false,
+    "productionPublisherKeyConfigured": false,
+    "productionInstallerPublished": false
+  },
+  "nativeCtest": {"passed": 6, "failed": 0},
+  "packagingUnitTests": {"releaseTools": 4, "windowsPackage": 5, "failed": 0},
+  "installationCycle": {
+    "passed": true,
+    "checks": [
+      "Two signed releases from real 0.4.0 and 0.4.1 browser builds",
+      "Occupied destination refused before cleanup, existing documents intact",
+      "Offline setup created engine, installation record and receipt",
+      "Native application adapter discovered update code 100, engine settings retained",
+      "Invalid signature reported without changing installed application",
+      "Altered payload integrity rejected before application",
+      "Download-only and native application adapter reported ready code 102",
+      "Engine waited for browser exit, applied 0.4.1 and relaunched with original profile arguments",
+      "Real native and Gecko services startup confirmed; bookmarks, conversations and SDK choices retained",
+      "Rollback restored 0.4.0 and retained profile and publisher trust",
+      "Separate unconfirmed update produced startup code 103",
+      "Managed uninstall removed managed files and receipt, retained configuration and personal documents"
+    ]
+  },
+  "installerUi": {
+    "passed": true,
+    "mode": "Built-in hidden screenshot capture and automatic navigation; captured screens inspected",
+    "checks": ["Keep current version after startup warning", "Apply 0.4.0 to 0.4.1 update", "Rollback 0.4.1 to 0.4.0"],
+    "manualLaterChoiceTested": false
+  },
+  "sdkRegression": {
+    "automation_discovery.py": "passed; protected public announcement, real browser access modes and restart",
+    "automation_integration.py": "passed; CLI, bookmarks, jobs and MCP stdio",
+    "automation_extended.py": "passed; 16 checks including Gecko operations, cancellation, isolation and migration"
+  },
+  "assistantRegression": {
+    "assistant_integration.py": "passed; 9 checks",
+    "assistant_tools_integration.py": "passed; 16 checks",
+    "assistant_migration.py": "passed; 6 checks",
+    "provider": "Native SDK Ollama transport with isolated local fixtures"
+  },
+  "githubWorkflowsUsed": false,
+  "limits": [
+    "Production publisher public key is intentionally pending",
+    "First production CyInstaller release and manual migration of existing users remain to be performed",
+    "Only Windows x64 user scope was exercised; Linux and macOS were not built or migrated",
+    "Later button and elevation cancellation were not manually exercised",
+    "CyInstaller 0.1.0 may leave empty installation directories after managed uninstall on Windows",
+    "Paid or authenticated remote AI providers were not exercised"
+  ],
+  "passed": true
+}

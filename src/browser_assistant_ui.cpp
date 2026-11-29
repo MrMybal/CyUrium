@@ -32,7 +32,7 @@ void BrowserUi::assistant_panel(float x,float top,float width,float height){
     auto settings=[&](){return Json{{"connector",assistant_connector_},{"transport",assistant_transport_},{"model",assistant_model_.data()},
         {"endpoint",assistant_endpoint_.data()},{"api_key_env",assistant_key_env_.data()},{"executable",assistant_executable_.data()}};};
     if(assistant_settings_){
-        ImGui::TextWrapped("CyMCPSDK 0.7.0 · fournisseurs natifs");
+        ImGui::TextWrapped("CyMCPSDK 0.7.5 · fournisseurs natifs");
         ImGui::SetNextItemWidth(-1);
         if(ImGui::BeginCombo("##connector",assistant_connector_.c_str())){
             for(auto& c:state.value("connectors",Json::array()))if(ImGui::Selectable(c.value("name","").c_str(),assistant_connector_==c.value("id",""))){

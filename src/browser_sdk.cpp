@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "browser_sdk.hpp"
 #include "automation.hpp"
+#include "process_spawn.hpp"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -38,6 +39,7 @@ SDL_Process* launch(const std::filesystem::path& base,const std::filesystem::pat
     SDL_SetNumberProperty(props,SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER,mcp?SDL_PROCESS_STDIO_INHERITED:SDL_PROCESS_STDIO_APP);
     SDL_SetNumberProperty(props,SDL_PROP_PROCESS_CREATE_STDERR_NUMBER,log?SDL_PROCESS_STDIO_REDIRECT:SDL_PROCESS_STDIO_INHERITED);
     if(log)SDL_SetPointerProperty(props,SDL_PROP_PROCESS_CREATE_STDERR_POINTER,log);
+    std::lock_guard spawn(process_spawn_mutex());
     auto* process=SDL_CreateProcessWithProperties(props);SDL_DestroyProperties(props);return process;
 }
 }
@@ -152,7 +154,7 @@ bool BrowserSdk::pump(BrowserWorkspace& workspace,WebEngine* engine,WindowAction
             auto chat=request.value("conversationId","");for(auto& item:services.assistant["conversations"])if(item.value("id","")==chat){item["partial"]=item.value("partial","")+request.value("text","");}continue;
         }
         if(type=="ready"){
-            services.state["sdk"]={{"ready",p.external},{"message",!p.external?"MCP externe désactivé · assistant natif actif":p.control?"CyMCPSDK 0.7.0 · lecture et contrôle autorisés":"CyMCPSDK 0.7.0 · lecture seule"}};
+            services.state["sdk"]={{"ready",p.external},{"message",!p.external?"MCP externe désactivé · assistant natif actif":p.control?"CyMCPSDK 0.7.5 · lecture et contrôle autorisés":"CyMCPSDK 0.7.5 · lecture seule"}};
             const auto executable=p.base/
 #ifdef _WIN32
                 "CyUrium.exe";

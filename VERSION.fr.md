@@ -1,3 +1,29 @@
+# CyUrium 0.5.0 — Alpha 2
+
+## 0.5.0 — Alpha 2 — 2026-11-29
+
+- CyInstaller 0.1.0, révision `410d520`, avec vérification GitHub/HTTPS/SHA-256 explicite, sans clé de signature d’éditeur.
+- Archives portables Windows et Linux autonomes : profil local `UserData/profile`, mises à jour propres à chaque copie après déplacement.
+- Setup hors ligne Windows ; préversions d’interface Linux x64 `.run` et `.deb`, sans dépôt APT éditeur.
+- CyMCPSDK 0.7.5 (`35d2d4f`), découverte MCP protégée, droits enregistrés, chat natif et CLI conservés.
+- Fermeture normale, confirmation, conservation des données et retour arrière via le moteur local de chaque édition.
+
+Linux reste une préversion d’interface : l’intégration Gecko et le rendu Web sont limités à Windows. Aucun binaire macOS n’est publié. Le mode GitHub n’offre pas de signature d’éditeur indépendante ; les exécutables Windows ne sont pas signés Authenticode.
+
+## 0.4.1 — Historique de développement (non publiée)
+
+Cette version de développement n’a pas été publiée. Sa politique de signature d’éditeur prévue a été remplacée par le mode GitHub explicite de la 0.5.0.
+
+- L’adaptateur natif CyInstaller 0.1.0 remplace l’updater applicatif.
+- La confirmation attend l’initialisation native et Gecko ; l’acceptation et le retour arrière passent par la fenêtre CyInstaller.
+- La migration personnelle utilise une destination distincte et conserve le profil, les droits SDK et les conversations.
+- CyMCPSDK natif 0.7.5, révision `35d2d4f`, apporte la découverte MCP locale protégée.
+- La génération locale prépare payload, moteur, setups hors ligne/en ligne et métadonnées signées après configuration de l’éditeur.
+
+Voir le [guide de migration et publication](docs/releases.md).
+
+---
+
 # CyUrium 0.4.0 — Alpha 1
 
 [README](README.fr.md) · [English](VERSION.md) · [Suivi des problèmes](https://github.com/MrMybal/CyUrium/issues)
@@ -5,8 +31,7 @@
 ## Disponibilité
 
 **0.4.0 Alpha 1** est un navigateur Windows x64 expérimental, destiné aux essais et aux retours utilisateurs.
-La [Release GitHub](https://github.com/MrMybal/CyUrium/releases/tag/v0.4.0-alpha.1)
-propose un installateur par utilisateur, un ZIP portable, les sources correspondantes et les empreintes SHA-256.
+Le [tag Git archivé](https://github.com/MrMybal/CyUrium/tree/v0.4.0-alpha.1) conserve les sources de cette version historique. Ses anciens binaires ont été retirés ; utilisez les téléchargements actuels de la 0.5.0.
 macOS et Linux conservent leurs cibles d’interface de bureau ; l’intégration Gecko native et l’exécution du SDK y restent à valider.
 Android et Meta Quest relèvent de CyVR_Urium.
 

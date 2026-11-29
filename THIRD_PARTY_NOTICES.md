@@ -12,11 +12,13 @@ see `LICENSE` and `NOTICE`. The following components retain their own licences.
 | Mozilla Gecko ESR 153.7.0 | Official Firefox ESR Windows x64 distribution; exact archive/source in `engine/runtime.lock.json` | MPL 2.0 and bundled third-party licenses |
 | uBlock Origin 1.75.0 | Unchanged Mozilla-signed XPI from Raymond Hill's official AMO listing; pinned in `engine/bundled-extensions.lock.json` | GPL-3.0-only; licence, readable code, filter lists and third-party notices inside the XPI; upstream source archive included in `engine/app/extensions/sources/` |
 | Urium emblem | Original owner-supplied CyVR_Urium PNG, unchanged | GPL-3.0-only for the project-owner artwork distributed with CyUrium; see `NOTICE` |
-| CyMCPSDK 0.7.0 | https://github.com/MrMybal/CyMCPSDK ; exact source and revision in `sdk/cymcpsdk.lock.json` | MIT; `third_party/cymcpsdk/LICENSE`, copied to `licenses/CyMCPSDK-MIT.txt` |
+| CyMCPSDK 0.7.5 | https://github.com/MrMybal/CyMCPSDK ; exact source and revision in `sdk/cymcpsdk.lock.json` | MIT; `third_party/cymcpsdk/LICENSE`, copied to `licenses/CyMCPSDK-MIT.txt` |
+| libcurl 8.23.0 | https://curl.se/download/curl-8.23.0.zip ; SHA-256 pinned in `tools/prepare_curl.py` | curl license, `LICENCES/curl.txt`; Windows source build, static linking with Schannel TLS and the Windows certificate store |
 | cpp-httplib 0.66.0 / PicoSHA2 | Vendored unchanged within CyMCPSDK | MIT; complete notices in `third_party/cymcpsdk/THIRD_PARTY_NOTICES.md` and beside the executable |
 | markdown-it-py 4.2.0 / mdurl 0.1.2 | https://github.com/executablebooks/markdown-it-py and https://github.com/executablebooks/mdurl | MIT; build-time showcase HTML export only, not an application or site runtime dependency |
 | Roboto Medium | Dear ImGui's `misc/fonts/Roboto-Medium.ttf` | Apache 2.0 |
-| Inno Setup 7.1.1 | https://github.com/jrsoftware/issrc/tree/is-7_1_1 | Inno Setup license, preserved in `LICENCES/Inno-Setup.txt`; Windows installer/uninstaller only |
+| CyInstaller 0.1.0 | https://github.com/MrMybal/CyInstaller ; revision pinned in `.cyinstaller/engine.lock.json` | MIT; source-built CLI/UI delivered by the managed setup, with engine/component notices in `LICENCES/CyInstaller/` of CyInstaller payloads |
+| Inno Setup 7.1.1 (historical) | https://github.com/jrsoftware/issrc/tree/is-7_1_1 | Inno Setup license, preserved in `LICENCES/Inno-Setup.txt`; previously published 0.4.0 setup only |
 
 The original licenses are copied beside the executable in `licenses/` and
 `assets/Roboto-LICENSE.txt`. CyUI's original license and source fingerprints

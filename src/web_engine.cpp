@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "web_engine.hpp"
 #include "json.hpp"
+#include "process_spawn.hpp"
 #ifdef _WIN32
 #include "bridge_channel.hpp"
 #endif
@@ -65,6 +66,7 @@ struct WebEngine::Impl {
     void post(Json message){if(testing){auto trace=message;trace.erase("token");trace.erase("proof");std::ofstream(profile/"bridge-events.log",std::ios::app)<<trace.dump()<<'\n';}std::lock_guard guard(mutex);if(incoming.size()>=2048){incoming.clear();message={{"type","disconnected"}};}incoming.push_back(std::move(message));SDL_Event event{};event.type=SDL_EVENT_USER;SDL_PushEvent(&event);}
     void send(Json message){if(!started||failed||!bridge)return;try{bridge->send(std::move(message));}catch(const std::exception& e){fail(e.what());}}
     void start(){
+        std::lock_guard spawn(process_spawn_mutex());
         started=true;launched=std::chrono::steady_clock::now();
         const auto engine=base_path()/"engine",exe=engine/"firefox.exe",app=engine/"app/application.ini";
         app_icon=static_cast<HICON>(LoadImageW(nullptr,(base_path()/"assets/branding/urium.ico").c_str(),IMAGE_ICON,0,0,LR_LOADFROMFILE|LR_DEFAULTSIZE));
@@ -134,8 +136,6 @@ bool WebEngine::pump(BrowserWorkspace& workspace){
             if(category=="notice"||category=="error")workspace.profile->services.notice=message.at("data").get<std::string>();
         }else if(type=="session-state"){
             if(auto* model=workspace.find(workspace.owner(id)))for(auto& tab:model->tabs)if(tab.id==id&&message.at("data").is_object()&&message.at("data").dump().size()<=131072)tab.session_state=message.at("data");
-        }else if(type=="update-ready"){
-            WebEvent event;event.type=type;event.value=message.value("stage","");p.events.push_back(std::move(event));
         }else if(type=="tab-crashed"){
             p.known.erase(id);p.native.erase(id);
             if(auto* model=workspace.find(workspace.owner(id)))for(auto& tab:model->tabs)if(tab.id==id){tab.web={};tab.web.loading=true;tab.web_commands.clear();tab.request(WebAction::Load,tab.current().url);}
@@ -150,7 +150,9 @@ bool WebEngine::pump(BrowserWorkspace& workspace){
         }
     }catch(const std::exception& e){p.fail(std::string("Réponse Gecko invalide : ")+e.what());}}
 #endif
-    if(p.started&&!p.connected&&!p.failed&&std::chrono::steady_clock::now()-p.launched>std::chrono::seconds(25)){p.fail("Gecko ne répond pas. Consultez gecko-runtime.log dans le profil.");changed=true;}
+    // A cold profile verifies its bundled extensions before the bridge connects.
+    // Keep the UI responsive while allowing that work on a busy machine.
+    if(p.started&&!p.connected&&!p.failed&&std::chrono::steady_clock::now()-p.launched>std::chrono::seconds(60)){p.fail("Gecko ne répond pas. Consultez gecko-runtime.log dans le profil.");changed=true;}
     if(p.started&&!p.connected&&!p.failed){std::ifstream startup(p.profile/"gecko-appdata/startup-error.txt");if(startup){std::string reason;std::getline(startup,reason);if(!reason.empty()){p.fail("Démarrage Gecko : "+reason);changed=true;}}}
     if(p.failed)for(auto id:workspace.window_ids())for(auto& tab:workspace.find(id)->tabs)if(tab.current().page==Page::Pending){if(tab.web.error!=p.error)changed=true;tab.web.error=p.error;tab.web.loading=false;}
     return changed;

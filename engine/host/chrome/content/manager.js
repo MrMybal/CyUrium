@@ -107,7 +107,6 @@ async function command(message){
     return;
   }
   if(await serviceCommand(message))return;
-  if(await updateCommand(message))return;
   if(message.type==="shutdown"){
     closing=true;for(const tab of tabs.values())tab.window.close();tabs.clear();
     Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit);return;

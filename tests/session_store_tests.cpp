@@ -33,6 +33,9 @@ int main(){try{
     check(bytes("session.json").find("must-not-survive")==std::string::npos&&bytes("session.json.bak").find("must-not-survive")==std::string::npos,"plaintext retained in migrated files");
     {std::ofstream file(folder/"session.json");file<<"broken";}
     SessionStore backup(folder);BrowserWorkspace recovered;check(backup.restore(recovered)&&backup.recovered()&&recovered.size()==2,"backup not recovered");
+    // Restoring plaintext on Linux heals the primary from the valid backup.
+    // Corrupt both candidates before checking invalid-session isolation.
+    {std::ofstream file(folder/"session.json");file<<"broken";}
     {std::ofstream file(folder/"session.json.bak");file<<"{}";}
     auto count=recovered.size();auto next=recovered.profile->next_tab_id;check(!SessionStore(folder).restore(recovered)&&recovered.size()==count&&recovered.profile->next_tab_id==next,"invalid session mutated workspace");
     std::filesystem::remove(folder/"session.json");std::filesystem::remove(folder/"session.json.bak");std::filesystem::remove(folder);

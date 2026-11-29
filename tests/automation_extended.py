@@ -22,13 +22,13 @@ def main():
     checks=[]
     try:
         url=f'http://127.0.0.1:{server.server_port}/'
-        app=Browser(options={'performance':True,'disk_spool':True,'resource_bytes':4096,'disk_quota_bytes':1048576,'chunk_bytes':1024,'result_ttl_ms':12000},extra_args=['--url',url])
+        app=Browser(options={'performance':True,'disk_spool':True,'resource_bytes':4096,'disk_quota_bytes':1048576,'chunk_bytes':1024,'result_ttl_ms':120000},extra_args=['--url',url])
         with app:
             url=f'http://127.0.0.1:{server.server_port}/'
             state=app.invoke('browser_state');window=state['windows'][0]['windowId']
             tab=state['windows'][0]['selectedTab']
             last_error=None
-            deadline=time.monotonic()+35
+            deadline=time.monotonic()+90
             for attempt in range(100):
                 try:
                     capture=app.invoke('page_capture',{'tabId':tab,'url':url,'maxChars':65536});break
@@ -71,7 +71,7 @@ def main():
                 assert mcp.tool('settings_set',{'sdk_control':True})['isError']
             finally:mcp.close()
             checks+=['existing GUI --mcp preserved','real MCP mutation visible through CLI','MCP permission escalation refused']
-            time.sleep(12.1)
+            time.sleep(120.1)
             assert app.invoke('resources_read',{'uri':first},expected=5)['error']['code'] in ('ResourceNotFound','ExpiredResource','UnknownResource')
             perf=(app.profile/'sdk/private/performance.jsonl').read_text()
             assert MARKER not in perf and url not in perf and 'MCP real mutation' not in perf

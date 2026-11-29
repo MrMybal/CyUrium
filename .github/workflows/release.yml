@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Cyberalien
 # SPDX-License-Identifier: GPL-3.0-only
-name: Prepare signed Windows release
+name: Legacy release pipeline (disabled - use local CyInstaller tooling)
 on:
   workflow_dispatch:
     inputs:
@@ -24,6 +24,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
+    # Retained for migration history. Never executes the retired P-256/Inno pipeline.
+    # A CyInstaller workflow requires a real engine release and publisher configuration.
+    if: ${{ false }}
     runs-on: windows-latest
     env:
       RELEASE_VERSION: ${{ inputs.version }}

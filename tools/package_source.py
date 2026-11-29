@@ -50,7 +50,7 @@ def main():
                           'The native archives are in .cache/downloads/ so the CMake build can use them directly. '
                           'Gecko is an unmodified separate Mozilla runtime; engine/runtime.lock.json records its exact '
                           'source revision and download. The engine assembly recipe and original host sources are included.\n')
-    sums = output / 'SHA256SUMS'
+    sums = output / 'SHA256SUMS.txt'
     with sums.open('a', encoding='utf-8') as stream:
         stream.write(file_hash(target) + '  ' + target.name + '\n')
     print('Corresponding source archive:', target)

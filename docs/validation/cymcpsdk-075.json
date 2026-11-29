@@ -1,0 +1,65 @@
+{
+  "date": "2026-11-26",
+  "applicationVersion": "0.4.0",
+  "platform": "Windows x64",
+  "sdk": {
+    "version": "0.7.5",
+    "revision": "35d2d4fd85982d3d0ba278594e85fa37f325b4f2",
+    "source": "Unmodified source snapshot from the local CyMCPSDK checkout",
+    "sourceFiles": 59,
+    "modules": ["Core", "Platform", "Http", "MCP", "AI"],
+    "compiledFromSource": true
+  },
+  "httpDependency": {
+    "version": "libcurl 8.23.0",
+    "archiveSha256": "85477fe11408471285f38a601e7c6f53470d13be9a5a316919b071ad02e68213",
+    "windows": "Source-built static library, static CRT, Schannel TLS, Windows certificate store",
+    "additionalRuntimeDlls": false
+  },
+  "access": {
+    "applicationFreeEnabled": false,
+    "externalAccessDisabledByDefault": true,
+    "tokenRequiredWhenEnabled": true,
+    "readOnlyAndControlChoicesPreserved": true,
+    "savedOptionsSurviveRestart": true,
+    "rootMcpHandlerSeparatedFromSdkPairing": true,
+    "namedClientJobIsolationPreserved": true
+  },
+  "discovery": {
+    "publicPath": "/.well-known/cymcp",
+    "identity": {"protocol": "mcp", "path": "/mcp", "name": "CyUrium", "version": "0.4.0", "requiresToken": true},
+    "publicIdentityWithoutCredentials": true,
+    "noToolsOrCredentialsInIdentity": true,
+    "nativeProbeLocalMcp": "authentication_required; named, versioned, advertised",
+    "hostAndOriginProtection": true,
+    "portScanningImplementedByCyUrium": false
+  },
+  "nativeCtest": {"passed": 6, "failed": 0},
+  "sdkScenarios": {
+    "automation_discovery.py": "passed; both real browser access modes and restart",
+    "automation_integration.py": "passed; native CLI, real bookmarks, jobs and MCP stdio",
+    "automation_extended.py": "passed; real Gecko operations, cancellation, resources, isolation and legacy migration"
+  },
+  "assistantScenarios": {
+    "assistant_integration.py": "passed; 9 checks, two turns, streaming and real page attachment",
+    "assistant_tools_integration.py": "passed; 16 checks, real local/remote mutations, resources, cancellation and retained history",
+    "assistant_migration.py": "passed; 6 checks, legacy DPAPI, checkpoints, pagination and interrupted turns",
+    "provider": "Native SDK Ollama HTTP transport against isolated local fixtures; no provider account"
+  },
+  "hub": {
+    "tested": true,
+    "application": "CyMCPHubMcp 0.3.3",
+    "source": "Existing local Hub worktree, rebuilt in an isolated verification directory against SDK 0.7.5",
+    "result": "Live CyUrium listener identified by automatic port scan as CyUrium, authentication_required",
+    "olderLocalBinaries": "Did not identify the new protected announcement; updated discovery build required"
+  },
+  "packagingUnitTests": {"windowsPackage": 3, "releaseTools": 4, "failed": 0},
+  "githubWorkflowsUsed": false,
+  "limits": [
+    "Linux and macOS builds were not run on this Windows host",
+    "Paid or authenticated remote AI providers were not exercised",
+    "Hub verification used its rebuilt CLI, not its graphical interface",
+    "This local SDK update has not been published to GitHub Releases"
+  ],
+  "passed": true
+}

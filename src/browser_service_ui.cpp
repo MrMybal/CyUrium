@@ -117,20 +117,16 @@ void BrowserUi::service_settings(int category,float x,float y,float width,float 
         ImGui::Spacing();ImGui::Separator();ImGui::TextUnformatted("Mises à jour de CyUrium");
         bool update_busy=false;
         if(auto it=s.state.find("update");it!=s.state.end()&&it->is_object()){
-            const auto status=it->value("status","");update_busy=status=="checking"||status=="downloading"||status=="verifying";
+            const auto status=it->value("status","");update_busy=status=="checking"||status=="starting";
             const auto repository=it->value("repository","");
-            if(!repository.empty())ImGui::TextWrapped("GitHub Releases : %s · %s",repository.c_str(),it->value("channel","")=="preview"?"Préversions":"Stable");
-            if(auto result=it->find("last_result");result!=it->end()&&result->is_object()&&!result->value("success",true))ImGui::TextWrapped("La dernière installation a échoué : %s. L’ancienne version a été conservée.",result->value("error","").c_str());
+            if(!repository.empty())ImGui::TextWrapped("CyInstaller · %s · %s",repository.c_str(),it->value("channel","")=="beta"?"Beta":"Stable");
             ImGui::TextWrapped("%s",it->value("message","").c_str());
-            if(status=="downloading")ImGui::ProgressBar(it->value("progress",0.f)/100,{-1,6*scale_});
-            if(status=="available"&&ImGui::Button("Télécharger la mise à jour"))s.request("update-download");
-            const auto release=it->value("release_url","");if(!release.empty()&&ImGui::Button("Notes de version"))model_->navigate(release);
-            if(status=="staged"&&ImGui::Button("Installer et redémarrer"))s.request("update-apply");
+            if(it->value("managed",false)&&ImGui::Button("Ouvrir CyInstaller"))s.request("update-window");
         }
         ImGui::BeginDisabled(update_busy);
         if(ImGui::Button("Rechercher des mises à jour"))s.request("update-check");
         ImGui::EndDisabled();
-        ImGui::TextWrapped("Vérification automatique quotidienne quand le moteur web est actif. Le téléchargement et l’installation se font à votre demande.");
+        ImGui::TextWrapped("CyInstaller gère les versions, vérifications, téléchargements et retours arrière. Cette distribution utilise GitHub, HTTPS et SHA-256, sans signature d’éditeur. Ouvrir sa fenêtre laisse le navigateur utilisable ; il se ferme normalement seulement si vous acceptez l’installation.");
     }
     ImGui::EndChild();
 }
